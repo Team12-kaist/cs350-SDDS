@@ -1,3 +1,10 @@
+---
+name: Test
+about: Verify SRS requirements with automated tests or a demonstration (SRS 3.7)
+title: '[TEST] '
+labels: test
+---
+
 ## Scenario
 <!-- SRS 3.7 scenario ID and name, e.g. "S3 Cancellations". Write "none" for a single-requirement test. -->
 
