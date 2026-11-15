@@ -228,6 +228,7 @@ export class DecisionEngine {
           a.createdAt - b.createdAt ||
           a.orderNo.localeCompare(b.orderNo),
       );
+    const started = Date.now();
     const input: PlanningInput = {
       waveId,
       waveTime,
@@ -236,9 +237,9 @@ export class DecisionEngine {
       hubs: this.hubs,
       params: this.params,
       map: this.map,
+      deadline: started + this.params.planningTimeLimitSec * 1000, // planning time limit
     };
 
-    const started = Date.now();
     let usedFallback = false;
     let output;
     try {
@@ -251,7 +252,7 @@ export class DecisionEngine {
       this.addLog('planning_failure', waveId, `${this.planner.name} failed: ${(err as Error).message}; using fallback`);
       usedFallback = true;
       try {
-        output = this.fallback.plan(input);
+        output = this.fallback.plan({ ...input, deadline: Infinity }); // the fallback must always complete
       } catch (err2) {
         this.addLog('planning_failure', waveId, `fallback also failed: ${(err2 as Error).message}`);
         output = { routes: [], unassigned: eligible.map((o) => o.orderNo) };
@@ -271,12 +272,7 @@ export class DecisionEngine {
     for (const o of eligible) {
       if (assigned.has(o.orderNo)) continue;
       carried++;
-      o.carryOverCount++;
-      o.delayed = true;
-      if (!o.stalled && o.carryOverCount >= this.params.starvationThreshold) {
-        o.stalled = true;
-        this.addLog('alert', o.orderNo, `Stalled after ${o.carryOverCount} carry-overs`);
-      }
+      this.markCarriedOver(o);
       this.emit({ kind: 'order', order: o });
     }
 
@@ -288,11 +284,44 @@ export class DecisionEngine {
       carriedOverCount: carried,
       planningDurationMs: Date.now() - started,
       usedFallback,
+      // EIR-17: per-wave statistics
+      availableDrivers: input.drivers.length,
+      routesCount: valid.length,
+      plannedDeadheadKm: valid.reduce((s, r) => s + r.deadheadKm, 0),
+      plannedRouteKm: valid.reduce((s, r) => s + r.routeKm, 0),
     };
+    // MNT-04: log the inputs and outputs of every wave so a plan can be analyzed afterwards
+    this.addLog(
+      'wave_plan',
+      waveId,
+      JSON.stringify({
+        waveTime,
+        planner: usedFallback ? this.fallback.name : this.planner.name,
+        input: {
+          orders: eligible.map((o) => ({ no: o.orderNo, hub: o.hubId, loc: o.location, carry: o.carryOverCount, stalled: o.stalled })),
+          drivers: input.drivers.map((d) => ({ id: d.driverId, loc: d.location, cap: d.capacity, shiftEnd: d.shiftEnd })),
+        },
+        output: {
+          routes: valid.map((r) => ({ id: r.routeId, driver: r.driverId, hub: r.hubId, stops: r.stops.map((s) => s.orderNo), departure: r.departureTime, end: r.estimatedEndTime, deadheadKm: r.deadheadKm, routeKm: r.routeKm })),
+          rejected: invalid.map((b) => ({ id: b.route.routeId, reasons: b.reasons })),
+          carriedOver: eligible.filter((o) => !assigned.has(o.orderNo)).map((o) => o.orderNo),
+        },
+      }),
+    );
     this.waves.push(wave);
     this.emit({ kind: 'wave', wave });
     this.nextWaveTime = nextWaveAtOrAfter(waveTime + 1e-6, this.params.waveIntervalMin);
     return wave;
+  }
+
+  /** FR-EXC-01, FR-EXC-09: increase the carry-over count, set the delayed flag, flag Stalled at the threshold */
+  private markCarriedOver(o: Order): void {
+    o.carryOverCount++;
+    o.delayed = true;
+    if (!o.stalled && o.carryOverCount >= this.params.starvationThreshold) {
+      o.stalled = true;
+      this.addLog('alert', o.orderNo, `Stalled after ${o.carryOverCount} carry-overs`);
+    }
   }
 
   /** FR-PLN-03: active, previous route completed, on shift at the wave time */
@@ -428,6 +457,7 @@ export class DecisionEngine {
       hubs: [hub],
       params: this.params,
       map: this.map,
+      deadline: started + this.params.regroupingTimeLimitSec * 1000, // FR-EXC-07 regrouping time limit
     };
     let plan;
     try {
@@ -443,21 +473,32 @@ export class DecisionEngine {
       return;
     }
     const { valid } = validatePlan(plan.routes, input);
+    const placed = new Set(valid.flatMap((r) => r.stops.map((s) => s.orderNo)));
+    const leftOut = orders.filter((o) => !placed.has(o.orderNo));
+
+    // FR-EXC-08: an order may be returned from Assigned to At sub-hub by regrouping at most once.
+    // If this regrouping would return such an order a second time, discard it and keep the original routes.
+    const twice = leftOut.filter((o) => o.regroupedOnce);
+    if (twice.length > 0) {
+      this.addLog('regroup_failure', waveId, `would return ${twice.map((o) => o.orderNo).join(', ')} a second time; original routes kept (FR-EXC-08)`);
+      for (const r of targets) this.resequence(r);
+      return;
+    }
+
     for (const r of targets) this.dissolveRoute(r, `regrouped in ${waveId}`);
     for (const r of valid) {
       r.createdByRegrouping = true;
       r.routeId = r.routeId.replace(/-R(\d+)$/, '-G$1');
       this.publishRoute(r);
     }
-    const placed = new Set(valid.flatMap((r) => r.stops.map((s) => s.orderNo)));
-    for (const o of orders) {
-      if (placed.has(o.orderNo)) continue;
-      o.status = 'at_subhub'; // handled as a carried-over order in the next wave
+    for (const o of leftOut) {
+      o.status = 'at_subhub';
       o.routeId = undefined;
       o.regroupedOnce = true;
+      this.markCarriedOver(o); // FR-EXC-04: handled as a carried-over order (count + delayed flag)
       this.emit({ kind: 'order', order: o });
     }
-    this.addLog('regrouped', waveId, `${targets.length} routes -> ${valid.length}, ${orders.length - placed.size} orders back to sub-hub`);
+    this.addLog('regrouped', waveId, `${targets.length} routes -> ${valid.length}, ${leftOut.length} orders back to sub-hub`);
   }
 
   // ───────────────────────── Called by the Driver Simulator ─────────────────────────
@@ -482,10 +523,19 @@ export class DecisionEngine {
     this.emit({ kind: 'driver', driver: d });
   }
 
+  /** The driver has reached the stop; service (handover) starts now */
+  stopArrived(routeId: string, sequenceNo: number, t: number): void {
+    const route = this.routes.get(routeId);
+    if (!route) return;
+    const stop = route.stops.find((s) => s.sequenceNo === sequenceNo);
+    if (!stop) return;
+    stop.actualArrival = t;
+    this.emit({ kind: 'route', route }); // save the actual arrival time right away
+  }
+
   stopDelivered(routeId: string, sequenceNo: number, t: number): void {
     const r = this.routes.get(routeId)!;
     const s = r.stops.find((x) => x.sequenceNo === sequenceNo)!;
-    s.actualArrival = t;
     const o = this.orders.get(s.orderNo)!;
     o.status = 'delivered';
     o.deliveredAt = t;

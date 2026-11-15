@@ -10,5 +10,6 @@ export type { Scenario } from './scenario.ts';
 export { computeStats, statsToCsv } from './stats.ts';
 export type { Stats } from './stats.ts';
 export { formatSimTime, activeShiftWindow, parseHHMM } from './time.ts';
-export { planners } from './planning/index.ts';
+export { planners, PlanningTimeout } from './planning/index.ts';
+export type { Planner, PlanningInput, PlanOutput, AvailableDriver } from './planning/index.ts';
 export type * from './types.ts';

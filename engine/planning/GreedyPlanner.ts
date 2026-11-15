@@ -1,5 +1,5 @@
 import type { Order, Route } from '../types.ts';
-import type { AvailableDriver, PlanOutput, Planner, PlanningInput } from './Planner.ts';
+import { PlanningTimeout, type AvailableDriver, type PlanOutput, type Planner, type PlanningInput } from './Planner.ts';
 import { buildRoute, routeViolations } from './routeBuilder.ts';
 
 /**
@@ -31,6 +31,7 @@ export class GreedyPlanner implements Planner {
     const routes: Route[] = [];
 
     for (const seed of input.orders) {
+      if (Date.now() > input.deadline) throw new PlanningTimeout();
       if (drivers.length === 0) break;
       if (done.has(seed.orderNo)) continue;
       const hub = hubs.get(seed.hubId)!;
