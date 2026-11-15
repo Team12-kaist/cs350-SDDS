@@ -20,6 +20,20 @@ export class Database {
     this.db = new DatabaseSync(file);
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     this.db.exec(SCHEMA);
+    this.migrate();
+  }
+
+  /** Adds columns introduced after a database was first created, so old data/sdds.db files keep working */
+  private migrate(): void {
+    const cols = new Set((this.db.prepare('PRAGMA table_info(wave)').all() as Array<{ name: string }>).map((c) => c.name));
+    const add: Array<[string, string]> = [
+      ['available_drivers', 'INTEGER'],
+      ['routes_count', 'INTEGER'],
+      ['deadhead_km', 'REAL'],
+      ['route_km', 'REAL'],
+      ['used_fallback', 'INTEGER'],
+    ];
+    for (const [name, type] of add) if (!cols.has(name)) this.db.exec(`ALTER TABLE wave ADD COLUMN ${name} ${type}`);
   }
 
   // ───────────── Initial data ─────────────
@@ -130,7 +144,7 @@ export class Database {
       ON CONFLICT(route_id) DO UPDATE SET estimated_end_time=excluded.estimated_end_time, route_km=excluded.route_km, status=excluded.status`);
     const delStops = this.db.prepare('DELETE FROM stop WHERE route_id = ?');
     const insStop = this.db.prepare('INSERT INTO stop (route_id, sequence_no, order_no, estimated_arrival, actual_arrival) VALUES (?, ?, ?, ?, ?)');
-    const insWave = this.db.prepare('INSERT OR REPLACE INTO wave (wave_id, wave_time, eligible_count, assigned_count, carried_over_count, planning_duration_ms) VALUES (?, ?, ?, ?, ?, ?)');
+    const insWave = this.db.prepare('INSERT OR REPLACE INTO wave (wave_id, wave_time, eligible_count, assigned_count, carried_over_count, planning_duration_ms, available_drivers, routes_count, deadhead_km, route_km, used_fallback) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
     const upDriver = this.db.prepare('UPDATE driver SET status = ?, x = ?, y = ? WHERE driver_id = ?');
     const insLog = this.db.prepare('INSERT INTO event_log (timestamp, type, entity, details) VALUES (?, ?, ?, ?)');
 
@@ -147,7 +161,7 @@ export class Database {
           for (const s of r.stops) insStop.run(r.routeId, s.sequenceNo, s.orderNo, s.estimatedArrival, s.actualArrival ?? null);
         } else if (e.kind === 'wave') {
           const w = e.wave;
-          insWave.run(w.waveId, w.waveTime, w.eligibleCount, w.assignedCount, w.carriedOverCount, w.planningDurationMs);
+          insWave.run(w.waveId, w.waveTime, w.eligibleCount, w.assignedCount, w.carriedOverCount, w.planningDurationMs, w.availableDrivers, w.routesCount, w.plannedDeadheadKm, w.plannedRouteKm, w.usedFallback ? 1 : 0);
         } else if (e.kind === 'driver') {
           const d = e.driver;
           upDriver.run(d.status, d.location.x, d.location.y, d.driverId);
@@ -184,7 +198,8 @@ CREATE TABLE IF NOT EXISTS orders (
 );
 CREATE TABLE IF NOT EXISTS wave (
   wave_id TEXT PRIMARY KEY, wave_time REAL NOT NULL, eligible_count INTEGER, assigned_count INTEGER,
-  carried_over_count INTEGER, planning_duration_ms INTEGER
+  carried_over_count INTEGER, planning_duration_ms INTEGER,
+  available_drivers INTEGER, routes_count INTEGER, deadhead_km REAL, route_km REAL, used_fallback INTEGER
 );
 CREATE TABLE IF NOT EXISTS route (
   route_id TEXT PRIMARY KEY, wave_id TEXT, hub_id TEXT, driver_id TEXT, original_size INTEGER,

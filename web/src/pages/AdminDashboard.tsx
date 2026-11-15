@@ -291,7 +291,7 @@ function WavesPanel({ data }: { data: AdminView }) {
       <h2>Recent waves</h2>
       <table className="compact">
         <thead>
-          <tr><th>Wave</th><th>Time</th><th>Eligible</th><th>Assigned</th><th>Carried</th><th>ms</th></tr>
+          <tr><th>Wave</th><th>Time</th><th>Eligible</th><th>Assigned</th><th>Carried</th><th>Drivers used</th><th>Orders/route</th><th>km</th><th>ms</th></tr>
         </thead>
         <tbody>
           {data.waves.map((w) => (
@@ -301,6 +301,9 @@ function WavesPanel({ data }: { data: AdminView }) {
               <td>{w.eligibleCount}</td>
               <td>{w.assignedCount}</td>
               <td>{w.carriedOverCount}</td>
+              <td>{w.routesCount}/{w.availableDrivers}</td>
+              <td>{w.routesCount ? (w.assignedCount / w.routesCount).toFixed(1) : '–'}</td>
+              <td>{(w.plannedDeadheadKm + w.plannedRouteKm).toFixed(1)}</td>
               <td>{w.planningDurationMs}</td>
             </tr>
           ))}
