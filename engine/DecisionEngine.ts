@@ -271,12 +271,7 @@ export class DecisionEngine {
     for (const o of eligible) {
       if (assigned.has(o.orderNo)) continue;
       carried++;
-      o.carryOverCount++;
-      o.delayed = true;
-      if (!o.stalled && o.carryOverCount >= this.params.starvationThreshold) {
-        o.stalled = true;
-        this.addLog('alert', o.orderNo, `Stalled after ${o.carryOverCount} carry-overs`);
-      }
+      this.markCarriedOver(o);
       this.emit({ kind: 'order', order: o });
     }
 
@@ -293,6 +288,16 @@ export class DecisionEngine {
     this.emit({ kind: 'wave', wave });
     this.nextWaveTime = nextWaveAtOrAfter(waveTime + 1e-6, this.params.waveIntervalMin);
     return wave;
+  }
+
+  /** FR-EXC-01, FR-EXC-09: increase the carry-over count, set the delayed flag, flag Stalled at the threshold */
+  private markCarriedOver(o: Order): void {
+    o.carryOverCount++;
+    o.delayed = true;
+    if (!o.stalled && o.carryOverCount >= this.params.starvationThreshold) {
+      o.stalled = true;
+      this.addLog('alert', o.orderNo, `Stalled after ${o.carryOverCount} carry-overs`);
+    }
   }
 
   /** FR-PLN-03: active, previous route completed, on shift at the wave time */
@@ -443,21 +448,23 @@ export class DecisionEngine {
       return;
     }
     const { valid } = validatePlan(plan.routes, input);
+    const placed = new Set(valid.flatMap((r) => r.stops.map((s) => s.orderNo)));
+    const leftOut = orders.filter((o) => !placed.has(o.orderNo));
+
     for (const r of targets) this.dissolveRoute(r, `regrouped in ${waveId}`);
     for (const r of valid) {
       r.createdByRegrouping = true;
       r.routeId = r.routeId.replace(/-R(\d+)$/, '-G$1');
       this.publishRoute(r);
     }
-    const placed = new Set(valid.flatMap((r) => r.stops.map((s) => s.orderNo)));
-    for (const o of orders) {
-      if (placed.has(o.orderNo)) continue;
-      o.status = 'at_subhub'; // handled as a carried-over order in the next wave
+    for (const o of leftOut) {
+      o.status = 'at_subhub';
       o.routeId = undefined;
       o.regroupedOnce = true;
+      this.markCarriedOver(o); // FR-EXC-04: handled as a carried-over order (count + delayed flag)
       this.emit({ kind: 'order', order: o });
     }
-    this.addLog('regrouped', waveId, `${targets.length} routes -> ${valid.length}, ${orders.length - placed.size} orders back to sub-hub`);
+    this.addLog('regrouped', waveId, `${targets.length} routes -> ${valid.length}, ${leftOut.length} orders back to sub-hub`);
   }
 
   // ───────────────────────── Called by the Driver Simulator ─────────────────────────
@@ -482,14 +489,15 @@ export class DecisionEngine {
     this.emit({ kind: 'driver', driver: d });
   }
 
-  stopArrived(routeId: string, sequenceNo: number, t:number): void {
-    const route = this.routes.get(routeId)!;
+  /** The driver has reached the stop; service (handover) starts now */
+  stopArrived(routeId: string, sequenceNo: number, t: number): void {
+    const route = this.routes.get(routeId);
     if (!route) return;
     const stop = route.stops.find((s) => s.sequenceNo === sequenceNo);
     if (!stop) return;
     stop.actualArrival = t;
-    this.emit({ kind: 'route', route});
-}
+    this.emit({ kind: 'route', route }); // save the actual arrival time right away
+  }
 
   stopDelivered(routeId: string, sequenceNo: number, t: number): void {
     const r = this.routes.get(routeId)!;
