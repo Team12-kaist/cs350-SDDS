@@ -451,6 +451,15 @@ export class DecisionEngine {
     const placed = new Set(valid.flatMap((r) => r.stops.map((s) => s.orderNo)));
     const leftOut = orders.filter((o) => !placed.has(o.orderNo));
 
+    // FR-EXC-08: an order may be returned from Assigned to At sub-hub by regrouping at most once.
+    // If this regrouping would return such an order a second time, discard it and keep the original routes.
+    const twice = leftOut.filter((o) => o.regroupedOnce);
+    if (twice.length > 0) {
+      this.addLog('regroup_failure', waveId, `would return ${twice.map((o) => o.orderNo).join(', ')} a second time; original routes kept (FR-EXC-08)`);
+      for (const r of targets) this.resequence(r);
+      return;
+    }
+
     for (const r of targets) this.dissolveRoute(r, `regrouped in ${waveId}`);
     for (const r of valid) {
       r.createdByRegrouping = true;

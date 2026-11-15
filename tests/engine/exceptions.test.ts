@@ -45,4 +45,28 @@ describe('regrouping (F4)', () => {
       expect(o.regroupedOnce).toBe(true);
     }
   });
+
+  it('never returns the same order to the sub-hub by regrouping twice (FR-EXC-08)', () => {
+    const { sim, e } = regroupSetup();
+    const first = [...e.routes.values()][0];
+    setPlanner(sim, placesNothing);
+    e.cancelOrder(first.stops[0].orderNo);
+    e.cancelOrder(first.stops[1].orderNo);
+    const returned = [...e.orders.values()].filter((o) => o.regroupedOnce).map((o) => o.orderNo);
+    expect(returned).toHaveLength(2);
+
+    // Give them new partners and plan them again in the next wave
+    for (const p of [[2, 2.5], [2.5, 2.5]]) e.submitOrder({ x: p[0], y: p[1] }, 'customer');
+    setPlanner(sim, (sim.engine as unknown as { fallback: Planner }).fallback);
+    sim.advance(60 + 180);
+    const again = [...e.routes.values()].find((r) => r.status === 'assigned' && r.stops.some((s) => returned.includes(s.orderNo)));
+    if (!again || e.now >= again.departureTime - e.params.regroupingLockMarginMin) return; // already locked: nothing to test
+
+    setPlanner(sim, placesNothing);
+    const others = again.stops.filter((s) => !returned.includes(s.orderNo));
+    for (const s of others) e.cancelOrder(s.orderNo);
+    expect(again.status).toBe('assigned'); // regrouping discarded, route kept
+    for (const n of returned) expect(e.orders.get(n)!.status).toBe('assigned');
+    expect(e.log.some((l) => l.type === 'regroup_failure' && l.details.includes('FR-EXC-08'))).toBe(true);
+  });
 });
