@@ -94,3 +94,22 @@ describe('planning time limit (FR-PLN, AVL-02)', () => {
     expect(e.log.some((l) => l.type === 'planning_failure')).toBe(true);
   });
 });
+
+describe('wave statistics and log (EIR-17, MNT-04)', () => {
+  it('records per-wave metrics and the full inputs/outputs of each wave', () => {
+    const sim = new Simulation(quietScenario());
+    const e = sim.engine;
+    sim.advance(7 * 60);
+    for (const p of [[3, 4], [3.5, 4], [9, 4]]) e.submitOrder({ x: p[0], y: p[1] }, 'customer');
+    sim.advance(181);
+    const wave = e.waves.find((w) => w.eligibleCount > 0)!;
+    expect(wave.routesCount).toBe(2);
+    expect(wave.availableDrivers).toBeGreaterThan(0);
+    expect(wave.plannedRouteKm).toBeGreaterThan(0);
+
+    const entry = e.log.find((l) => l.type === 'wave_plan' && l.entity === wave.waveId)!;
+    const logged = JSON.parse(entry.details);
+    expect(logged.input.orders).toHaveLength(3);
+    expect(logged.output.routes).toHaveLength(2);
+  });
+});

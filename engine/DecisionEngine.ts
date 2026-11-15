@@ -284,7 +284,30 @@ export class DecisionEngine {
       carriedOverCount: carried,
       planningDurationMs: Date.now() - started,
       usedFallback,
+      // EIR-17: per-wave statistics
+      availableDrivers: input.drivers.length,
+      routesCount: valid.length,
+      plannedDeadheadKm: valid.reduce((s, r) => s + r.deadheadKm, 0),
+      plannedRouteKm: valid.reduce((s, r) => s + r.routeKm, 0),
     };
+    // MNT-04: log the inputs and outputs of every wave so a plan can be analyzed afterwards
+    this.addLog(
+      'wave_plan',
+      waveId,
+      JSON.stringify({
+        waveTime,
+        planner: usedFallback ? this.fallback.name : this.planner.name,
+        input: {
+          orders: eligible.map((o) => ({ no: o.orderNo, hub: o.hubId, loc: o.location, carry: o.carryOverCount, stalled: o.stalled })),
+          drivers: input.drivers.map((d) => ({ id: d.driverId, loc: d.location, cap: d.capacity, shiftEnd: d.shiftEnd })),
+        },
+        output: {
+          routes: valid.map((r) => ({ id: r.routeId, driver: r.driverId, hub: r.hubId, stops: r.stops.map((s) => s.orderNo), departure: r.departureTime, end: r.estimatedEndTime, deadheadKm: r.deadheadKm, routeKm: r.routeKm })),
+          rejected: invalid.map((b) => ({ id: b.route.routeId, reasons: b.reasons })),
+          carriedOver: eligible.filter((o) => !assigned.has(o.orderNo)).map((o) => o.orderNo),
+        },
+      }),
+    );
     this.waves.push(wave);
     this.emit({ kind: 'wave', wave });
     this.nextWaveTime = nextWaveAtOrAfter(waveTime + 1e-6, this.params.waveIntervalMin);

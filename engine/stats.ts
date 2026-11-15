@@ -70,9 +70,17 @@ export function statsToCsv(e: DecisionEngine): string {
   const rows: string[] = ['section,key,value'];
   for (const [k, v] of Object.entries(s)) rows.push(`summary,${k},${v ?? ''}`);
   rows.push('');
-  rows.push('wave_id,wave_time_min,eligible,assigned,carried_over,planning_ms,fallback');
+  rows.push('wave_id,wave_time_min,eligible,assigned,carried_over,available_drivers,routes,deadhead_km,route_km,avg_orders_per_route,driver_use,planning_ms,fallback');
   for (const w of e.waves) {
-    rows.push([w.waveId, w.waveTime, w.eligibleCount, w.assignedCount, w.carriedOverCount, w.planningDurationMs, w.usedFallback].join(','));
+    rows.push(
+      [
+        w.waveId, w.waveTime, w.eligibleCount, w.assignedCount, w.carriedOverCount, w.availableDrivers, w.routesCount,
+        w.plannedDeadheadKm.toFixed(2), w.plannedRouteKm.toFixed(2),
+        w.routesCount ? (w.assignedCount / w.routesCount).toFixed(2) : '',
+        w.availableDrivers ? (w.routesCount / w.availableDrivers).toFixed(3) : '',
+        w.planningDurationMs, w.usedFallback,
+      ].join(','),
+    );
   }
   return rows.join('\n');
 }

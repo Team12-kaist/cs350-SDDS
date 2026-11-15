@@ -92,6 +92,10 @@ export interface Wave {
   carriedOverCount: number;
   planningDurationMs: number;
   usedFallback: boolean;
+  availableDrivers: number;
+  routesCount: number;
+  plannedDeadheadKm: number;
+  plannedRouteKm: number;
 }
 
 export interface SubHub {
