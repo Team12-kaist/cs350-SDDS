@@ -23,6 +23,18 @@ export interface PlanningInput {
   hubs: ReadonlyArray<SubHub>;
   params: Params;
   map: MapService;
+  /**
+   * Time (Date.now() in ms) by which the planner must finish. Long-running planners must check it
+   * regularly and throw PlanningTimeout when it has passed, so the engine can switch to the fallback (AVL-02).
+   */
+  deadline: number;
+}
+
+export class PlanningTimeout extends Error {
+  constructor() {
+    super('planning time limit exceeded');
+    this.name = 'PlanningTimeout';
+  }
 }
 
 export interface PlanOutput {

@@ -228,6 +228,7 @@ export class DecisionEngine {
           a.createdAt - b.createdAt ||
           a.orderNo.localeCompare(b.orderNo),
       );
+    const started = Date.now();
     const input: PlanningInput = {
       waveId,
       waveTime,
@@ -236,9 +237,9 @@ export class DecisionEngine {
       hubs: this.hubs,
       params: this.params,
       map: this.map,
+      deadline: started + this.params.planningTimeLimitSec * 1000, // planning time limit
     };
 
-    const started = Date.now();
     let usedFallback = false;
     let output;
     try {
@@ -251,7 +252,7 @@ export class DecisionEngine {
       this.addLog('planning_failure', waveId, `${this.planner.name} failed: ${(err as Error).message}; using fallback`);
       usedFallback = true;
       try {
-        output = this.fallback.plan(input);
+        output = this.fallback.plan({ ...input, deadline: Infinity }); // the fallback must always complete
       } catch (err2) {
         this.addLog('planning_failure', waveId, `fallback also failed: ${(err2 as Error).message}`);
         output = { routes: [], unassigned: eligible.map((o) => o.orderNo) };
@@ -433,6 +434,7 @@ export class DecisionEngine {
       hubs: [hub],
       params: this.params,
       map: this.map,
+      deadline: started + this.params.regroupingTimeLimitSec * 1000, // FR-EXC-07 regrouping time limit
     };
     let plan;
     try {

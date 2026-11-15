@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Simulation, type Planner, type PlanningInput } from '../../engine/index.ts';
+import { PlanningTimeout, Simulation, type Planner, type PlanningInput } from '../../engine/index.ts';
 import { quietScenario } from '../helpers.ts';
 
 /** Drivers start far from H1, so routes from H1 have deadhead travel and stay before their lock time for a while */
@@ -68,5 +68,29 @@ describe('regrouping (F4)', () => {
     expect(again.status).toBe('assigned'); // regrouping discarded, route kept
     for (const n of returned) expect(e.orders.get(n)!.status).toBe('assigned');
     expect(e.log.some((l) => l.type === 'regroup_failure' && l.details.includes('FR-EXC-08'))).toBe(true);
+  });
+});
+
+describe('planning time limit (FR-PLN, AVL-02)', () => {
+  it('stops a planner at the deadline and publishes the fallback plan', () => {
+    const sim = new Simulation(quietScenario(), { params: { planningTimeLimitSec: 1 } });
+    const e = sim.engine;
+    sim.advance(7 * 60);
+    e.submitOrder({ x: 4, y: 4 }, 'customer');
+    const slow: Planner = {
+      name: 'slow',
+      plan(input) {
+        while (Date.now() <= input.deadline) {
+          // simulate a planner that runs too long
+        }
+        throw new PlanningTimeout();
+      },
+    };
+    setPlanner(sim, slow);
+    sim.advance(181);
+    const wave = e.waves.find((w) => w.eligibleCount > 0)!;
+    expect(wave.usedFallback).toBe(true);
+    expect(wave.assignedCount).toBe(1);
+    expect(e.log.some((l) => l.type === 'planning_failure')).toBe(true);
   });
 });
