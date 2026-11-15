@@ -37,6 +37,7 @@ npm run reset-db   # delete the local database (data/) – it is re-created on n
 ```
 
 ## Project structure
+![repository map](.img/cs350-SDDS-repo-map.png)
 
 ```
 engine/                 Decision Engine + Virtual Map + simulators. Pure TypeScript, no I/O.
