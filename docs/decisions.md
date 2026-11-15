@@ -1,6 +1,6 @@
 # Decision log
 
-Answers from the SRS authors (Team 6) / TA, and our own design decisions.
+Answers from the SRS authors (Team 6), and our own design decisions.
 Code that depends on a decision mentions it in a comment (e.g. "D3").
 
 | # | Topic | Decision | Source | Date |
