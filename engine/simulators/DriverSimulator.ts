@@ -54,6 +54,7 @@ export class DriverSimulator {
             e.driverArrivedAtHub(d.driverId);
             p.phase = 'loading';
           } else {
+            e.stopArrived(route.routeId, route.stops[p.stopIdx].sequenceNo, t);
             p.phase = 'service';
             p.serviceUntil = t + e.params.serviceTimeMin;
           }

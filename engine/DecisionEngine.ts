@@ -482,10 +482,18 @@ export class DecisionEngine {
     this.emit({ kind: 'driver', driver: d });
   }
 
+  stopArrived(routeId: string, sequenceNo: number, t:number): void {
+    const route = this.routes.get(routeId)!;
+    if (!route) return;
+    const stop = route.stops.find((s) => s.sequenceNo === sequenceNo);
+    if (!stop) return;
+    stop.actualArrival = t;
+    this.emit({ kind: 'route', route});
+}
+
   stopDelivered(routeId: string, sequenceNo: number, t: number): void {
     const r = this.routes.get(routeId)!;
     const s = r.stops.find((x) => x.sequenceNo === sequenceNo)!;
-    s.actualArrival = t;
     const o = this.orders.get(s.orderNo)!;
     o.status = 'delivered';
     o.deliveredAt = t;
