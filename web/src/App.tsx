@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { api } from './api.ts';
+import { HomePage } from './pages/HomePage.tsx';
 import { AdminDashboard } from './pages/AdminDashboard.tsx';
 import { DriverConsole } from './pages/DriverConsole.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
@@ -9,9 +10,9 @@ import type { Me } from './types.ts';
 
 /** Very small hash router: #/order, #/status, #/login, #/driver, #/admin */
 function useHash(): string {
-  const [hash, setHash] = useState(window.location.hash || '#/order');
+  const [hash, setHash] = useState(window.location.hash || '#/');
   useEffect(() => {
-    const on = () => setHash(window.location.hash || '#/order');
+    const on = () => setHash(window.location.hash || '#/');
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -43,14 +44,15 @@ export function App() {
     if (me === undefined) page = <p>Loading…</p>;
     else if (!me || me.role !== role) page = <LoginPage onLogin={setMe} />; // SEC-01
     else page = role === 'admin' ? <AdminDashboard /> : <DriverConsole />;
-  } else page = <OrderPage />;
+  } else if (path === '/order') page = <OrderPage />;
+  else page = <HomePage />;
 
   return (
     <div className="app">
       <header>
-        <h1>SDDS</h1>
+        <h1><a href="#/" className="logo">SDDS</a></h1>
         <nav>
-          <a href="#/order" className={path === '/order' || path === '' ? 'active' : ''}>Order</a>
+          <a href="#/order" className={path === '/order' ? 'active' : ''}>Order</a>
           <a href="#/status" className={path === '/status' ? 'active' : ''}>Order status</a>
           <a href="#/driver" className={path === '/driver' ? 'active' : ''}>Driver console</a>
           <a href="#/admin" className={path === '/admin' ? 'active' : ''}>Admin dashboard</a>
