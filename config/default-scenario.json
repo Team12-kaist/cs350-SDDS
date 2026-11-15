@@ -1,0 +1,747 @@
+{
+  "name": "SRS 3.6.3 default scenario",
+  "seed": 12345,
+  "map": {
+    "widthKm": 12,
+    "heightKm": 12,
+    "roadSpacingKm": 0.5
+  },
+  "hubs": [
+    {
+      "hubId": "H1",
+      "name": "Sub-hub 1",
+      "x": 3,
+      "y": 3
+    },
+    {
+      "hubId": "H2",
+      "name": "Sub-hub 2",
+      "x": 9,
+      "y": 3
+    },
+    {
+      "hubId": "H3",
+      "name": "Sub-hub 3",
+      "x": 6,
+      "y": 9
+    }
+  ],
+  "drivers": [
+    {
+      "driverId": "D01",
+      "name": "Driver 01",
+      "capacity": 10,
+      "startHubId": "H1",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "07:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D02",
+      "name": "Driver 02",
+      "capacity": 10,
+      "startHubId": "H2",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "07:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D03",
+      "name": "Driver 03",
+      "capacity": 10,
+      "startHubId": "H3",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "07:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D04",
+      "name": "Driver 04",
+      "capacity": 10,
+      "startHubId": "H1",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "07:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D05",
+      "name": "Driver 05",
+      "capacity": 10,
+      "startHubId": "H2",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "07:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D06",
+      "name": "Driver 06",
+      "capacity": 10,
+      "startHubId": "H3",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "07:00",
+          "end": "16:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "07:00",
+          "end": "16:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D07",
+      "name": "Driver 07",
+      "capacity": 10,
+      "startHubId": "H1",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "13:00",
+          "end": "22:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D08",
+      "name": "Driver 08",
+      "capacity": 10,
+      "startHubId": "H2",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "13:00",
+          "end": "22:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D09",
+      "name": "Driver 09",
+      "capacity": 10,
+      "startHubId": "H3",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "13:00",
+          "end": "22:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D10",
+      "name": "Driver 10",
+      "capacity": 10,
+      "startHubId": "H1",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "13:00",
+          "end": "22:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D11",
+      "name": "Driver 11",
+      "capacity": 10,
+      "startHubId": "H2",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "13:00",
+          "end": "22:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D12",
+      "name": "Driver 12",
+      "capacity": 10,
+      "startHubId": "H3",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "13:00",
+          "end": "22:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "13:00",
+          "end": "22:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D13",
+      "name": "Driver 13",
+      "capacity": 10,
+      "startHubId": "H1",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "22:00",
+          "end": "07:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D14",
+      "name": "Driver 14",
+      "capacity": 10,
+      "startHubId": "H2",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "22:00",
+          "end": "07:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D15",
+      "name": "Driver 15",
+      "capacity": 10,
+      "startHubId": "H3",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "22:00",
+          "end": "07:00"
+        }
+      ]
+    },
+    {
+      "driverId": "D16",
+      "name": "Driver 16",
+      "capacity": 10,
+      "startHubId": "H1",
+      "shifts": [
+        {
+          "dayOfWeek": 0,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 1,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 2,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 3,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 4,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 5,
+          "start": "22:00",
+          "end": "07:00"
+        },
+        {
+          "dayOfWeek": 6,
+          "start": "22:00",
+          "end": "07:00"
+        }
+      ]
+    }
+  ],
+  "demandPerHour": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    30,
+    30,
+    30,
+    30,
+    30,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    45,
+    25,
+    25,
+    8,
+    8
+  ],
+  "outOfZoneShare": 0.02,
+  "cancellationShare": 0.03
+}
