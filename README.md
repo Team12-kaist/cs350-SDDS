@@ -1,10 +1,9 @@
 # SDDS – Shared Delivery Decision System
 
-CS350 (Introduction to Software Engineering) Team 12 project.
 We implement the system specified in [`docs/srs/Team6_SRS_1.pdf`](docs/srs/Team6_SRS_1.pdf): a decision engine that groups
 last-mile delivery orders into routes, assigns drivers at every wave, and visualizes the result.
 
-- **Language:** TypeScript everywhere (engine, server, web)
+- **Language**: TypeScript everywhere (engine, server, web)
 - **Server:** Node.js built-ins only – `node:http`, `node:sqlite`, `node:crypto` (no database to install)
 - **Web:** React + Vite. Live updates via Server-Sent Events
 - **Tests:** Vitest
@@ -68,9 +67,3 @@ docs/                   SRS, setup guide, requirements traceability, decisions, 
 - Do not push to `main` directly. CI (typecheck, tests, build on Windows and Ubuntu) must pass.
 - Put the SRS requirement ID in the issue title, e.g. `[FR-PLN-09] Improve route optimization`.
 - Write `Closes #<issue>` in the PR description.
-
-## Team
-
-| Name | Area |
-|---|---|
-| | |
