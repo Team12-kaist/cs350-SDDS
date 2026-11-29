@@ -1,5 +1,5 @@
 import type { Order, Route } from '../types.ts';
-import { PlanningTimeout, type AvailableDriver, type PlanOutput, type Planner, type PlanningInput } from './Planner.ts';
+import { compareOrderPriority, PlanningTimeout, type AvailableDriver, type PlanOutput, type Planner, type PlanningInput } from './Planner.ts';
 import { buildRoute, routeViolations } from './routeBuilder.ts';
 
 /**
@@ -8,10 +8,10 @@ import { buildRoute, routeViolations } from './routeBuilder.ts';
  * 1) Look at orders in global priority order (FR-PLN-10, FR-EXC-09: Stalled first).
  * 2) Send the available driver closest to the sub-hub of the highest-priority unassigned order (the seed).
  *    → Sub-hubs are not planned one after another, so no sub-hub takes all the drivers.
- * 3) Fill the route up to capacity with orders of the same sub-hub, nearest to the last stop first, while all constraints hold (FR-PLN-09).
+ * 3) Fill remaining slots with feasible orders of the same sub-hub in priority order. Break ties by distance (FR-PLN-09).
  * 4) Dispatch even a single order (FR-PLN-11). Orders no driver can serve under the constraints are carried over.
  *
- * With optimizeDistance=false, routes are filled in priority order instead of by distance (simple fallback, AVL-02).
+ * The fallback keeps input order for equal-priority orders (AVL-02).
  */
 export class GreedyPlanner implements Planner {
   readonly name: string;
@@ -64,7 +64,9 @@ export class GreedyPlanner implements Planner {
         while (current.length < driver.capacity && pool.length > 0) {
           const last = route.stops[route.stops.length - 1].location;
           if (this.optimizeDistance) {
-            pool.sort((a, b) => map.distanceKm(last, a.location) - map.distanceKm(last, b.location));
+            pool.sort((a, b) =>
+              compareOrderPriority(a, b) || map.distanceKm(last, a.location) - map.distanceKm(last, b.location),
+            );
           }
           let added = false;
           for (let i = 0; i < pool.length; i++) {
