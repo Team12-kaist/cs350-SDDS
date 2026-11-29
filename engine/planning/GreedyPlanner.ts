@@ -1,17 +1,18 @@
 import type { Order, Route } from '../types.ts';
+import { nextWaveAtOrAfter } from '../time.ts';
 import { compareOrderPriority, PlanningTimeout, type AvailableDriver, type PlanOutput, type Planner, type PlanningInput } from './Planner.ts';
 import { buildRoute, routeViolations } from './routeBuilder.ts';
 
 /**
- * Default planning algorithm (greedy). A starting point for the team to improve.
+ * Default planning algorithm (greedy).
  *
  * 1) Look at orders in global priority order (FR-PLN-10, FR-EXC-09: Stalled first).
  * 2) Send the available driver closest to the sub-hub of the highest-priority unassigned order (the seed).
  *    → Sub-hubs are not planned one after another, so no sub-hub takes all the drivers.
  * 3) Fill remaining slots with feasible orders of the same sub-hub in priority order. Break ties by distance (FR-PLN-09).
  * 4) Dispatch even a single order (FR-PLN-11). Orders no driver can serve under the constraints are carried over.
- *
- * The fallback keeps input order for equal-priority orders (AVL-02).
+ * 5) Try clustering the selected orders to free more drivers for the next wave.
+ * The fallback uses only the priority pass and keeps input order for ties (AVL-02).
  */
 export class GreedyPlanner implements Planner {
   readonly name: string;
@@ -23,6 +24,40 @@ export class GreedyPlanner implements Planner {
   }
 
   plan(input: PlanningInput): PlanOutput {
+    const priorityPlan = this.groupOrders(input, false);
+    if (!this.optimizeDistance || priorityPlan.routes.length === 0 || input.drivers.length < 2) return priorityPlan;
+
+    // FR-PLN-10: fix admission before grouping geographically. A nearby order
+    // must never displace a higher-priority order selected for this wave.
+    const carried = new Set(priorityPlan.unassigned);
+    const selected = input.orders.filter((order) => !carried.has(order.orderNo));
+    const nextWave = nextWaveAtOrAfter(input.waveTime + 1e-6, input.params.waveIntervalMin);
+    const onShiftNextWave = new Set(input.drivers.filter((d) => d.shiftEnd > nextWave).map((d) => d.driverId));
+    const busyNextWave = (routes: Route[]) =>
+      routes.filter((r) => onShiftNextWave.has(r.driverId) && r.estimatedEndTime >= nextWave).length;
+    const totalDistance = (routes: Route[]) => routes.reduce((km, r) => km + r.deadheadKm + r.routeKm, 0);
+    let best = priorityPlan;
+    // First try shorter routes. If some drivers still miss the next wave,
+    // try sharing stops with spare drivers to finish before that wave.
+    for (const finishBefore of [Infinity, nextWave]) {
+      let clustered: PlanOutput;
+      try {
+        clustered = this.groupOrders({ ...input, orders: selected }, true, finishBefore);
+      } catch (error) {
+        if (error instanceof PlanningTimeout) break;
+        throw error;
+      }
+      if (clustered.unassigned.length > 0) continue;
+      const busyDifference = busyNextWave(clustered.routes) - busyNextWave(best.routes);
+      if (busyDifference < 0 || (busyDifference === 0 && totalDistance(clustered.routes) < totalDistance(best.routes))) {
+        best = { routes: clustered.routes, unassigned: priorityPlan.unassigned };
+      }
+      if (busyNextWave(best.routes) === 0) break;
+    }
+    return best;
+  }
+
+  private groupOrders(input: PlanningInput, cluster: boolean, finishBefore = Infinity): PlanOutput {
     const { map, params } = input;
     const hubs = new Map(input.hubs.map((h) => [h.hubId, h]));
     const done = new Set<string>(); // assigned, or given up for this wave
@@ -65,13 +100,13 @@ export class GreedyPlanner implements Planner {
           const last = route.stops[route.stops.length - 1].location;
           if (this.optimizeDistance) {
             pool.sort((a, b) =>
-              compareOrderPriority(a, b) || map.distanceKm(last, a.location) - map.distanceKm(last, b.location),
+              (cluster ? 0 : compareOrderPriority(a, b)) || map.distanceKm(last, a.location) - map.distanceKm(last, b.location),
             );
           }
           let added = false;
           for (let i = 0; i < pool.length; i++) {
             const cand = make([...current, pool[i]]);
-            if (routeViolations(cand, driver, params).length === 0) {
+            if (cand.estimatedEndTime < finishBefore && routeViolations(cand, driver, params).length === 0) {
               current = [...current, pool[i]];
               route = cand;
               pool.splice(i, 1);

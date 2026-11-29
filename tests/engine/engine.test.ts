@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeStats, Simulation } from '../../engine/index.ts';
+import { everyDay } from '../../engine/scenario.ts';
 import { loadDefaultScenario, quietScenario } from '../helpers.ts';
 
 describe('order entry and sub-hub allocation (F1, F2)', () => {
@@ -75,6 +76,30 @@ describe('wave planning (F3) and delivery (F6)', () => {
     const sim = new Simulation(loadDefaultScenario());
     sim.advance(1440);
     expect(computeStats(sim.engine).savedPercent!).toBeGreaterThanOrEqual(30);
+  });
+
+  it('keeps the default 16-driver roster on the three daily shifts (SRS 3.6.3)', () => {
+    const drivers = loadDefaultScenario().drivers;
+    expect(drivers).toHaveLength(16);
+    for (let n = 1; n <= 16; n++) {
+      const id = 'D' + String(n).padStart(2, '0');
+      const shifts = n <= 6 ? everyDay('07:00', '16:00') : n <= 12 ? everyDay('13:00', '22:00') : everyDay('22:00', '07:00');
+      expect(drivers.find((driver) => driver.driverId === id)?.shifts).toEqual(shifts);
+    }
+  });
+
+  it('shares a long route with a spare driver so both can take orders at the next wave', () => {
+    const scenario = quietScenario();
+    scenario.drivers = scenario.drivers.slice(0, 2).map((d) => ({ ...d, startHubId: 'H1' }));
+    const sim = new Simulation(scenario, { params: { middleMileLeadTimeMin: 0, serviceTimeMin: 8 } });
+    sim.advance(7 * 60 + 1);
+    for (let i = 0; i < 8; i++) sim.engine.submitOrder({ x: 3, y: 3 }, 'customer');
+    sim.advance(59);
+    expect(sim.engine.waves.at(-1)?.assignedCount).toBe(8);
+    sim.engine.submitOrder({ x: 3, y: 3 }, 'customer');
+    sim.engine.submitOrder({ x: 9, y: 3 }, 'customer');
+    sim.advance(60);
+    expect(sim.engine.waves.at(-1)?.assignedCount).toBe(2);
   });
 });
 

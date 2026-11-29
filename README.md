@@ -36,6 +36,18 @@ npm run typecheck  # TypeScript check
 npm run reset-db   # delete the local database (data/) – it is re-created on next start
 ```
 
+### Simulation command
+
+`npm run simulate` runs the default scenario for seven simulated days and prints the share of waves
+with carry-over, total and baseline travel distances, distance savings, and order counts.
+The command uses the in-memory engine and reads `config/default-scenario.json`.
+
+```bash
+npm run simulate
+npm run simulate -- --days 1
+npm run simulate -- --days 7 --seed 42
+```
+
 ## Project structure
 ![repository map](.img/cs350-SDDS-repo-map.png)
 
