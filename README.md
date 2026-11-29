@@ -34,6 +34,19 @@ npm run dev        # server (auto-restart) + Vite dev server with hot reload →
 npm test           # unit tests
 npm run typecheck  # TypeScript check
 npm run reset-db   # delete the local database (data/) – it is re-created on next start
+npm run simulate   # simulate the planner without running server
+```
+
+### Simulation command
+
+`npm run simulate` runs the default scenario for seven simulated days and prints the share of waves
+with carry-over, total and baseline travel distances, distance savings, and order counts.
+The command uses the in-memory engine and reads `config/default-scenario.json`.
+
+```bash
+npm run simulate
+npm run simulate -- --days 1
+npm run simulate -- --days 7 --seed 42
 ```
 
 ## Project structure

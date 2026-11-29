@@ -20,7 +20,5 @@ Code that depends on a decision mentions it in a comment (e.g. "D3").
 ## Open issues
 
 - **OI-01 (SRS):** the regrouping threshold (50%) is tentative.
-- **PR-07 calibration:** with the default scenario our first planner carries over orders in about 57% of waves (target ≤ 10%).
-  Main cause: peak orders (12:00–20:00) reach the sub-hubs 3 hours later (15:00–23:00), when only 6 and then 4 drivers are on shift.
-  The SRS says the default values are "to be calibrated in testing" – decide with the TA whether to change shifts/demand or improve the planner.
+- **PR-07:** with the default scenario our first planner carries over orders in about 57%, current planner carries over about 51.5% (target ≤ 10%). Instead distance reduction rate has decreased (63% -> 58%). Main cause: peak orders (12:00–20:00) reach the sub-hubs 3 hours later (15:00–23:00), when only 6 and then 4 drivers are on shift. The SRS says the default values are "to be calibrated in testing" – decide with the TA whether to change shifts/demand or improve the planner.
 - **FR-EXC-08:** the "returned at most once" rule is recorded (`regroupedOnce`) but not yet enforced when the order is later assigned to a normal route.
