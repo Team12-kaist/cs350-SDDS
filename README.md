@@ -34,6 +34,7 @@ npm run dev        # server (auto-restart) + Vite dev server with hot reload →
 npm test           # unit tests
 npm run typecheck  # TypeScript check
 npm run reset-db   # delete the local database (data/) – it is re-created on next start
+npm run simulate   # simulate the planner without running server
 ```
 
 ### Simulation command
