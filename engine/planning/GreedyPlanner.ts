@@ -54,7 +54,61 @@ export class GreedyPlanner implements Planner {
       }
       if (busyNextWave(best.routes) === 0) break;
     }
+    if (busyNextWave(best.routes) > 0) {
+      this.rebalance(input, best.routes, nextWave, onShiftNextWave);
+    }
     return best;
+  }
+
+  /** Move stops off routes that occupy a driver at the next wave. A move can
+   * help even when the other hubs cannot finish all of their routes in time. */
+  private rebalance(input: PlanningInput, routes: Route[], nextWave: number, onShift: Set<string>): void {
+    const orders = new Map(input.orders.map((o) => [o.orderNo, o]));
+    const hubs = new Map(input.hubs.map((h) => [h.hubId, h]));
+    const drivers = new Map(input.drivers.map((d) => [d.driverId, d]));
+    const overtime = (r: Route) => onShift.has(r.driverId) && r.estimatedEndTime >= nextWave
+      ? r.estimatedEndTime - nextWave + 1e-6 : 0;
+    const rebuild = (driver: AvailableDriver, hubId: string, routeId: string, members: Order[]) =>
+      buildRoute({ ...input, hub: hubs.get(hubId)!, driver, routeId, orders: members });
+
+    for (let i = 0; i < routes.length; i++) {
+      const source = routes[i];
+      if (!overtime(source) || source.stops.length < 2) continue;
+      const members = source.stops.map((s) => orders.get(s.orderNo)!);
+      const sourceDriver = drivers.get(source.driverId)!;
+      const removals = members.map((order) => ({
+        order,
+        shorter: rebuild(sourceDriver, source.hubId, source.routeId, members.filter((o) => o !== order)),
+      })).filter(({ shorter }) => routeViolations(shorter, sourceDriver, input.params).length === 0);
+      let bestMove: { source: Route; target: Route; targetIndex: number } | undefined;
+      let bestFreed = 0;
+      let bestMinutes = 0;
+      for (const driver of input.drivers) {
+        if (Date.now() >= input.deadline) return;
+        const targetIndex = routes.findIndex((r) => r.driverId === driver.driverId);
+        const target = routes[targetIndex];
+        if (target && (target === source || target.hubId !== source.hubId || target.stops.length >= driver.capacity)) continue;
+        const targetOrders = target?.stops.map((s) => orders.get(s.orderNo)!) ?? [];
+        for (const { order, shorter } of removals) {
+          if (Date.now() >= input.deadline) return;
+          const longer = rebuild(driver, source.hubId, target?.routeId ?? `${input.waveId}-R${routes.length + 1}`, [...targetOrders, order]);
+          if (routeViolations(longer, driver, input.params).length) continue;
+          const oldTarget = target ? overtime(target) : 0;
+          const freed = 1 + Number(oldTarget > 0) - Number(overtime(shorter) > 0) - Number(overtime(longer) > 0);
+          const minutes = overtime(source) + oldTarget - overtime(shorter) - overtime(longer);
+          if (freed > bestFreed || (freed === bestFreed && minutes > bestMinutes + 1e-8)) {
+            bestFreed = freed;
+            bestMinutes = minutes;
+            bestMove = { source: shorter, target: longer, targetIndex };
+          }
+        }
+      }
+      if (!bestMove) continue;
+      routes[i] = bestMove.source;
+      if (bestMove.targetIndex < 0) routes.push(bestMove.target);
+      else routes[bestMove.targetIndex] = bestMove.target;
+      i--; // More than one stop may need to move before the driver is free.
+    }
   }
 
   private groupOrders(input: PlanningInput, cluster: boolean, finishBefore = Infinity): PlanOutput {
