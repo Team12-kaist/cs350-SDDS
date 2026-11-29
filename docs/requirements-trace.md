@@ -78,7 +78,7 @@ Use this table to create GitHub issues. When you finish one, update its row in t
 | PR-04 UI reflects change < 2 s | ✅ | SSE every 0.5 s |
 | PR-05 speed up to 60× | ✅ | Up to 600× |
 | PR-06 15 concurrent sessions | 🧪 | |
-| PR-07 carry-over in ≤ 10% of waves | ⬜ | Currently ~57%. See decisions.md "Open issues". |
+| PR-07 carry-over in ≤ 10% of waves | ⬜ | Currently ~67%. See decisions.md "Open issues". |
 | PR-08 ≥ 30% less distance than baseline | ✅ | ~63% in the default scenario (tested) |
 | REL-01 validate before publishing | ✅ | `validatePlan` |
 | REL-02 no lost orders | ✅ 🧪 | |
