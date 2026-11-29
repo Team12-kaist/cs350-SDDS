@@ -1,7 +1,7 @@
 import { euclidean, GridMap } from './map/GridMap.ts';
 import type { MapService } from './map/MapService.ts';
 import { DEFAULT_PARAMS, validateParams, type Params } from './params.ts';
-import { createFallbackPlanner, planners, validatePlan, type AvailableDriver, type Planner, type PlanningInput } from './planning/index.ts';
+import { compareOrderPriority, createFallbackPlanner, planners, validatePlan, type AvailableDriver, type Planner, type PlanningInput } from './planning/index.ts';
 import { sequenceStops } from './planning/routeBuilder.ts';
 import { Random } from './random.ts';
 import type { Scenario } from './scenario.ts';
@@ -221,13 +221,7 @@ export class DecisionEngine {
     const waveId = `W${this.waves.length + 1}`;
     const eligible = [...this.orders.values()]
       .filter((o) => o.status === 'at_subhub')
-      .sort(
-        (a, b) =>
-          Number(b.stalled) - Number(a.stalled) ||
-          b.carryOverCount - a.carryOverCount ||
-          a.createdAt - b.createdAt ||
-          a.orderNo.localeCompare(b.orderNo),
-      );
+      .sort((a, b) => compareOrderPriority(a, b) || a.orderNo.localeCompare(b.orderNo));
     const started = Date.now();
     const input: PlanningInput = {
       waveId,
@@ -445,7 +439,7 @@ export class DecisionEngine {
     );
     const orders = targets
       .flatMap((r) => r.stops.map((s) => this.orders.get(s.orderNo)!))
-      .sort((a, b) => b.carryOverCount - a.carryOverCount || a.createdAt - b.createdAt);
+      .sort((a, b) => compareOrderPriority(a, b) || a.orderNo.localeCompare(b.orderNo));
     const driverIds = new Set(targets.map((r) => r.driverId));
     const hub = this.hubs.find((h) => h.hubId === hubId)!;
     const waveId = `RG${++this.regroupSeq}`;
