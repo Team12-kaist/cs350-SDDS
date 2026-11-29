@@ -29,7 +29,7 @@ Use this table to create GitHub issues. When you finish one, update its row in t
 | FR-PLN-07 | Stop sequence and ETAs | ✅ | `sequenceStops` (nearest neighbor + 2-opt) | |
 | FR-PLN-08 | Departure time | ✅ | `buildRoute` | |
 | FR-PLN-09 | Minimize total distance | 🟡 | `GreedyPlanner` | Greedy heuristic. Main area for improvement (better clustering, driver choice, insertion). |
-| FR-PLN-10 | Priority across all sub-hubs | 🟡 | `GreedyPlanner` | Seeds and additional stops respect order priority. Distance breaks ties. Driver selection remains greedy. |
+| FR-PLN-10 | Priority across all sub-hubs | 🟡 | `GreedyPlanner` | The initial greedy pass selects orders by global priority, using distance to break ties. Clustering and stop transfers preserve the selected orders while improving driver availability at the next wave. |
 | FR-PLN-11 | One-order routes allowed | ✅ | `GreedyPlanner` | |
 | FR-PLN-12 | Publish routes, status Assigned | ✅ | `publishRoute` | |
 | FR-EXC-01 | Carry over with count + delayed flag | ✅ | `runWave` | |
