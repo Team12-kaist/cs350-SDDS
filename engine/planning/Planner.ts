@@ -2,6 +2,11 @@ import type { MapService } from '../map/MapService.ts';
 import type { Params } from '../params.ts';
 import type { Order, Route, SubHub, Point } from '../types.ts';
 
+/** FR-EXC-09, FR-PLN-10: ties may be broken by distance or order number. */
+export function compareOrderPriority(a: Order, b: Order): number {
+  return Number(b.stalled) - Number(a.stalled) || b.carryOverCount - a.carryOverCount || a.createdAt - b.createdAt;
+}
+
 /** A driver who can be assigned at the wave (FR-PLN-03) */
 export interface AvailableDriver {
   driverId: string;

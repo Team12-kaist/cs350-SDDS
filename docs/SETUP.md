@@ -21,6 +21,11 @@ npm install
 ```bash
 npm start
 ```
+or 
+```bash
+npm run dev
+```
+to see live preview during code edit.
 
 Open <http://localhost:3000> in Chrome or Edge.
 
@@ -29,6 +34,11 @@ Open <http://localhost:3000> in Chrome or Edge.
 - Order page: no login.
 
 The database is created automatically in `data/sdds.db`.
+
+```bash
+npm run simulate
+```
+to run simulation without running server.
 
 ## Using other PCs on the same network (optional)
 
