@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { positionOnRoute, routeMotion } from './driverMotion.ts';
 import type { DriverRow, MapInfo, OrderView, Point, RouteView } from '../types.ts';
 
 export const ORDER_COLORS: Record<string, string> = {
@@ -108,17 +109,35 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
       const hl = highlightRouteId === r.routeId;
       ctx.strokeStyle = ROUTE_PALETTE[i % ROUTE_PALETTE.length] + (highlightRouteId && !hl ? '40' : 'cc');
       ctx.lineWidth = hl ? 4 : 2;
+      if (r.status === 'assigned') {
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        r.pickupPath.forEach((p, j) => (j === 0 ? ctx.moveTo(px(p.x), px(p.y)) : ctx.lineTo(px(p.x), px(p.y))));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.beginPath();
       r.polyline.forEach((p, j) => (j === 0 ? ctx.moveTo(px(p.x), px(p.y)) : ctx.lineTo(px(p.x), px(p.y))));
       ctx.stroke();
+      const last = r.stops.at(-1);
+      if (last) ctx.strokeRect(px(last.location.x) - 8, px(last.location.y) - 8, 16, 16);
     });
 
     // Orders
     for (const o of orders) {
-      ctx.fillStyle = ORDER_COLORS[o.status] ?? '#000';
+      const color = ORDER_COLORS[o.status] ?? '#000';
+      const inTransit = o.status === 'in_transit';
       ctx.beginPath();
-      ctx.arc(px(o.location.x), px(o.location.y), o.stalled ? 5 : 3.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(px(o.location.x), px(o.location.y), inTransit ? 6.5 : o.stalled ? 5 : 3.5, 0, Math.PI * 2);
+      if (inTransit) {
+        // Keep the centre visible when another parcel has the same delivery address.
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
       if (o.stalled) {
         ctx.strokeStyle = '#dc2626';
         ctx.lineWidth = 2;
@@ -181,7 +200,7 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
         <canvas ref={ref} style={{ aspectRatio: width / height }} />
         <svg aria-hidden="true" viewBox={`${view.x} ${view.y} ${width / view.zoom} ${height / view.zoom}`}>
           {drivers.filter(d => d.status !== 'off_duty').map(d => (
-            <DriverMarker key={d.driverId} driver={d} scale={scale} animate={animateDrivers} />
+            <DriverMarker key={d.driverId} driver={d} route={routes.find(r => r.driverId === d.driverId)} scale={scale} animate={animateDrivers} />
           ))}
         </svg>
       </div>
@@ -198,44 +217,52 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(value, max));
 }
 
-function DriverMarker({ driver, scale, animate }: {
+function DriverMarker({ driver, route, scale, animate }: {
   driver: NonNullable<Props['drivers']>[number];
+  route?: RouteView;
   scale: number;
   animate: boolean;
 }) {
   const group = useRef<SVGGElement>(null);
   const position = useRef(driver.location);
+  const cursor = useRef<{ route: RouteView; offset: number } | null>(null);
   const { x, y } = driver.location;
 
   useEffect(() => {
-    const from = position.current;
-    const dx = x - from.x;
-    const dy = y - from.y;
-    const distance = Math.abs(dx) + Math.abs(dy);
+    const previous = cursor.current;
+    const lastStop = previous?.route.stops.at(-1)?.location;
+    const finished = !route && driver.status === 'idle' && lastStop?.x === x && lastStop.y === y;
+    const active = route ?? (finished ? previous?.route : undefined);
     function place(p: Point) {
       position.current = p;
       group.current?.setAttribute('transform', `translate(${p.x * scale} ${p.y * scale})`);
     }
-    if (!animate || !distance) {
+    if (!active) {
+      cursor.current = null;
       place({ x, y });
       return;
     }
-
-    // Follow the grid's horizontal-then-vertical path between reported positions.
+    const phase = finished ? 'finished' : driver.status === 'delivering' ? 'delivery' : 'pickup';
+    const { path, offset: target } = routeMotion(active, { x, y }, phase);
+    const from = previous?.route.routeId === active.routeId ? previous.offset : target;
+    cursor.current = { route: active, offset: target };
+    if (!animate || from === target) {
+      place({ x, y });
+      return;
+    }
+    const current = cursor.current;
+    current.offset = from;
     const start = performance.now();
     let frame: number;
     function draw(now: number) {
       const progress = Math.min((now - start) / 500, 1);
-      const travelled = distance * progress;
-      place({
-        x: from.x + Math.sign(dx) * Math.min(Math.abs(dx), travelled),
-        y: from.y + Math.sign(dy) * Math.max(0, travelled - Math.abs(dx)),
-      });
+      current.offset = from + (target - from) * progress;
+      place(progress === 1 ? { x, y } : positionOnRoute(path, current.offset));
       if (progress < 1) frame = requestAnimationFrame(draw);
     }
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [x, y, scale, animate]);
+  }, [x, y, scale, animate, route, driver.status]);
 
   return (
     <g ref={group} transform={`translate(${position.current.x * scale} ${position.current.y * scale})`}>

@@ -79,6 +79,7 @@ export interface Route {
   departureTime: number;
   estimatedEndTime: number;
   deadheadKm: number;
+  pickupOrigin?: Point; // actual driver position when the route was assigned
   routeKm: number;
   stops: Stop[];
   status: RouteStatus;

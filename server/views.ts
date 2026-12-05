@@ -27,6 +27,7 @@ const routeView = (e: DecisionEngine, r: Route) => ({
   createdByRegrouping: r.createdByRegrouping,
   stops: r.stops.map((s) => ({ ...s, delivered: e.orders.get(s.orderNo)?.status === 'delivered' })),
   polyline: e.routePolyline(r),
+  pickupPath: r.pickupOrigin ? e.map.path(r.pickupOrigin, e.hubs.find(h => h.hubId === r.hubId)!.location) : [],
 });
 
 const orderView = (o: Order) => ({

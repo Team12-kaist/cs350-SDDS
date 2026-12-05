@@ -106,8 +106,9 @@ function Legend() {
   return (
     <div className="legend">
       {Object.entries(ORDER_COLORS).slice(1, 6).map(([k, v]) => (
-        <span key={k}><i style={{ background: v }} />{ORDER_STATUS_LABEL[k]}</span>
+          <span key={k}><i style={k === 'in_transit' ? { border: `2px solid ${v}` } : { background: v }} />{ORDER_STATUS_LABEL[k]}</span>
       ))}
+      <span><i style={{ border: '2px solid', borderRadius: 0 }} />Last route stop</span>
       {Object.entries(DRIVER_COLORS).slice(1).map(([k, v]) => (
         <span key={k}><i className="tri" style={{ background: v }} />{DRIVER_STATUS_LABEL[k]}</span>
       ))}
