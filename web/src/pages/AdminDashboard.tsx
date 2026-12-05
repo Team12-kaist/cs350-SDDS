@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { validateParams } from '../../../engine/params.ts';
 import { formatSimTime } from '../../../engine/time.ts';
 import { api, fmtKm, fmtNum, fmtPct, useEventStream } from '../api.ts';
 import { DRIVER_COLORS, MapView, ORDER_COLORS } from '../components/MapView.tsx';
@@ -40,6 +41,7 @@ export function AdminDashboard() {
           routes={data.routes}
           orders={data.orders}
           drivers={data.drivers}
+          animateDrivers={data.clock.running && data.clock.mode === 'simulation'}
           highlightRouteId={selRoute?.routeId ?? null}
           onPick={addOrderMode ? addOrder : undefined}
           size={640}
@@ -105,8 +107,9 @@ function Legend() {
   return (
     <div className="legend">
       {Object.entries(ORDER_COLORS).slice(1, 6).map(([k, v]) => (
-        <span key={k}><i style={{ background: v }} />{ORDER_STATUS_LABEL[k]}</span>
+          <span key={k}><i style={k === 'in_transit' ? { border: `2px solid ${v}` } : { background: v }} />{ORDER_STATUS_LABEL[k]}</span>
       ))}
+      <span><i style={{ border: '2px solid', borderRadius: 0 }} />Last route stop</span>
       {Object.entries(DRIVER_COLORS).slice(1).map(([k, v]) => (
         <span key={k}><i className="tri" style={{ background: v }} />{DRIVER_STATUS_LABEL[k]}</span>
       ))}
@@ -250,7 +253,8 @@ function DriversPanel({ data, run, onSelect }: { data: AdminView; run: RunFn; on
 /** Parameter editor (FR-ADM-02, EIR-18). Out-of-range values are rejected by the server. */
 function ParamsPanel({ data, run }: { data: AdminView; run: RunFn }) {
   const [draft, setDraft] = useState<Record<string, string>>({});
-  const value = (k: string) => draft[k] ?? String((data.params as unknown as Record<string, number>)[k]);
+  const changes = Object.fromEntries(Object.entries(draft).map(([key, raw]) => [key, raw === '' ? NaN : Number(raw)]));
+  const errors = validateParams({ ...data.params, ...changes });
   return (
     <section className="panel">
       <h2>Parameters</h2>
@@ -260,7 +264,17 @@ function ParamsPanel({ data, run }: { data: AdminView; run: RunFn }) {
             <tr key={p.key}>
               <td>{p.label}</td>
               <td>
-                <input className="short" value={value(p.key)} onChange={(e) => setDraft({ ...draft, [p.key]: e.target.value })} />
+                <input
+                  className="short"
+                  aria-label={p.label}
+                  inputMode={p.integer ? 'numeric' : 'decimal'}
+                  value={draft[p.key] ?? String(data.params[p.key])}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    const format = p.integer ? /^\d*$/ : /^\d*\.?\d*$/;
+                    if (format.test(raw)) setDraft({ ...draft, [p.key]: raw });
+                  }}
+                />
               </td>
               <td className="hint">
                 {p.unit} ({p.min}–{p.max})
@@ -269,12 +283,13 @@ function ParamsPanel({ data, run }: { data: AdminView; run: RunFn }) {
           ))}
         </tbody>
       </table>
+      {errors.map(error => <p className="error" key={error}>{error}</p>)}
       <button
         className="primary"
+        disabled={errors.length > 0}
         onClick={() =>
           run(async () => {
-            const body = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, Number(v)]));
-            await api('/api/admin/params', { method: 'PUT', body });
+            await api('/api/admin/params', { method: 'PUT', body: changes });
             setDraft({});
           }, 'Saved. Changes apply from the next wave.')
         }

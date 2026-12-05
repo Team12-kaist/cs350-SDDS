@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { positionOnRoute, routeMotion } from './driverMotion.ts';
 import type { DriverRow, MapInfo, OrderView, Point, RouteView } from '../types.ts';
 
 export const ORDER_COLORS: Record<string, string> = {
@@ -31,24 +32,47 @@ interface Props {
   marker?: Point | null;
   onPick?: (p: Point) => void;
   size?: number;
+  animateDrivers?: boolean;
 }
 
 /**
  * Virtual map: road grid, service zones, sub-hubs, orders, routes and drivers (EIR-01, EIR-15).
  * Coordinates are in km; (0,0) is the top-left corner.
  */
-export function MapView({ map, routes = [], orders = [], drivers = [], highlightRouteId, marker, onPick, size = 600 }: Props) {
+export function MapView({ map, routes = [], orders = [], drivers = [], highlightRouteId, marker, onPick, size = 600, animateDrivers = false }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const scale = size / Math.max(map.widthKm, map.heightKm);
+
+  const width = map.widthKm * scale;
+  const height = map.heightKm * scale;
+  const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
+  const drag = useRef<{ id: number; start: Point; origin: Point; moved: boolean } | null>(null);
+
+  function zoomAt(factor: number, anchor = { x: width / 2, y: height / 2 }) {
+    setView(v => {
+      const zoom = clamp(v.zoom * factor, 1, 8);
+      return {
+        zoom,
+        x: clamp(v.x + anchor.x / v.zoom - anchor.x / zoom, 0, width - width / zoom),
+        y: clamp(v.y + anchor.y / v.zoom - anchor.y / zoom, 0, height - height / zoom),
+      };
+    });
+  }
+
+  function localPoint(clientX: number, clientY: number) {
+    const rect = ref.current!.getBoundingClientRect();
+    return { x: (clientX - rect.left) * width / rect.width, y: (clientY - rect.top) * height / rect.height };
+  }
 
   useEffect(() => {
     const canvas = ref.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = map.widthKm * scale * dpr;
-    canvas.height = map.heightKm * scale * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.scale(dpr * view.zoom, dpr * view.zoom);
+    ctx.translate(-view.x, -view.y);
     const px = (v: number) => v * scale;
 
     ctx.fillStyle = '#ffffff';
@@ -85,17 +109,35 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
       const hl = highlightRouteId === r.routeId;
       ctx.strokeStyle = ROUTE_PALETTE[i % ROUTE_PALETTE.length] + (highlightRouteId && !hl ? '40' : 'cc');
       ctx.lineWidth = hl ? 4 : 2;
+      if (r.status === 'assigned') {
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        r.pickupPath.forEach((p, j) => (j === 0 ? ctx.moveTo(px(p.x), px(p.y)) : ctx.lineTo(px(p.x), px(p.y))));
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.beginPath();
       r.polyline.forEach((p, j) => (j === 0 ? ctx.moveTo(px(p.x), px(p.y)) : ctx.lineTo(px(p.x), px(p.y))));
       ctx.stroke();
+      const last = r.stops.at(-1);
+      if (last) ctx.strokeRect(px(last.location.x) - 8, px(last.location.y) - 8, 16, 16);
     });
 
     // Orders
     for (const o of orders) {
-      ctx.fillStyle = ORDER_COLORS[o.status] ?? '#000';
+      const color = ORDER_COLORS[o.status] ?? '#000';
+      const inTransit = o.status === 'in_transit';
       ctx.beginPath();
-      ctx.arc(px(o.location.x), px(o.location.y), o.stalled ? 5 : 3.5, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(px(o.location.x), px(o.location.y), inTransit ? 6.5 : o.stalled ? 5 : 3.5, 0, Math.PI * 2);
+      if (inTransit) {
+        // Keep the centre visible when another parcel has the same delivery address.
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
       if (o.stalled) {
         ctx.strokeStyle = '#dc2626';
         ctx.lineWidth = 2;
@@ -112,23 +154,6 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
       ctx.fillText(h.hubId, px(h.location.x) + 9, px(h.location.y) - 8);
     });
 
-    // Drivers
-    ctx.font = '10px system-ui, sans-serif';
-    for (const d of drivers) {
-      if (d.status === 'off_duty') continue;
-      const x = px(d.location.x);
-      const y = px(d.location.y);
-      ctx.fillStyle = DRIVER_COLORS[d.status] ?? '#000';
-      ctx.beginPath();
-      ctx.moveTo(x, y - 7);
-      ctx.lineTo(x + 6, y + 5);
-      ctx.lineTo(x - 6, y + 5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#374151';
-      ctx.fillText(d.driverId, x + 7, y + 4);
-    }
-
     if (marker) {
       ctx.strokeStyle = '#111827';
       ctx.lineWidth = 2;
@@ -136,18 +161,113 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
       ctx.arc(px(marker.x), px(marker.y), 8, 0, Math.PI * 2);
       ctx.stroke();
     }
-  }, [map, routes, orders, drivers, highlightRouteId, marker, scale]);
+  }, [map, routes, orders, highlightRouteId, marker, scale, width, height, view]);
 
   return (
-    <canvas
-      ref={ref}
-      className="map"
-      style={{ width: map.widthKm * scale, height: map.heightKm * scale, cursor: onPick ? 'crosshair' : 'default' }}
-      onClick={(ev) => {
-        if (!onPick) return;
-        const rect = ev.currentTarget.getBoundingClientRect();
-        onPick({ x: (ev.clientX - rect.left) / scale, y: (ev.clientY - rect.top) / scale });
-      }}
-    />
+    <div className="map-frame" style={{ width }}>
+      <div className="map-surface"
+        style={{ cursor: onPick ? 'crosshair' : view.zoom > 1 ? 'grab' : 'default' }}
+        onPointerDown={ev => {
+          if (ev.button !== 0 || drag.current) return;
+          ev.currentTarget.setPointerCapture(ev.pointerId);
+          drag.current = { id: ev.pointerId, start: localPoint(ev.clientX, ev.clientY), origin: view, moved: false };
+        }}
+        onPointerMove={ev => {
+          const d = drag.current;
+          if (!d || d.id !== ev.pointerId) return;
+          const p = localPoint(ev.clientX, ev.clientY);
+          const dx = p.x - d.start.x;
+          const dy = p.y - d.start.y;
+          if (!d.moved && Math.hypot(dx, dy) < 4) return;
+          d.moved = true;
+          setView(v => ({
+            zoom: v.zoom,
+            x: clamp(d.origin.x - dx / v.zoom, 0, width - width / v.zoom),
+            y: clamp(d.origin.y - dy / v.zoom, 0, height - height / v.zoom),
+          }));
+        }}
+        onPointerUp={ev => {
+          const d = drag.current;
+          if (!d || d.id !== ev.pointerId) return;
+          drag.current = null;
+          const p = localPoint(ev.clientX, ev.clientY);
+          if (!d.moved && Math.hypot(p.x - d.start.x, p.y - d.start.y) < 4) {
+            onPick?.({ x: (view.x + p.x / view.zoom) / scale, y: (view.y + p.y / view.zoom) / scale });
+          }
+        }}
+        onLostPointerCapture={ev => { if (drag.current?.id === ev.pointerId) drag.current = null; }}
+      >
+        <canvas ref={ref} style={{ aspectRatio: width / height }} />
+        <svg aria-hidden="true" viewBox={`${view.x} ${view.y} ${width / view.zoom} ${height / view.zoom}`}>
+          {drivers.filter(d => d.status !== 'off_duty').map(d => (
+            <DriverMarker key={d.driverId} driver={d} route={routes.find(r => r.driverId === d.driverId)} scale={scale} animate={animateDrivers} />
+          ))}
+        </svg>
+      </div>
+      <div className="map-controls" role="group" aria-label="Map zoom">
+        <button type="button" aria-label="Zoom out" disabled={view.zoom <= 1} onClick={() => zoomAt(0.5)}>−</button>
+        <button type="button" aria-label="Zoom in" disabled={view.zoom >= 8} onClick={() => zoomAt(2)}>+</button>
+        <button type="button" disabled={view.zoom === 1} onClick={() => setView({ x: 0, y: 0, zoom: 1 })}>Fit map</button>
+      </div>
+    </div>
+  );
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(value, max));
+}
+
+function DriverMarker({ driver, route, scale, animate }: {
+  driver: NonNullable<Props['drivers']>[number];
+  route?: RouteView;
+  scale: number;
+  animate: boolean;
+}) {
+  const group = useRef<SVGGElement>(null);
+  const position = useRef(driver.location);
+  const cursor = useRef<{ route: RouteView; offset: number } | null>(null);
+  const { x, y } = driver.location;
+
+  useEffect(() => {
+    const previous = cursor.current;
+    const lastStop = previous?.route.stops.at(-1)?.location;
+    const finished = !route && driver.status === 'idle' && lastStop?.x === x && lastStop.y === y;
+    const active = route ?? (finished ? previous?.route : undefined);
+    function place(p: Point) {
+      position.current = p;
+      group.current?.setAttribute('transform', `translate(${p.x * scale} ${p.y * scale})`);
+    }
+    if (!active) {
+      cursor.current = null;
+      place({ x, y });
+      return;
+    }
+    const phase = finished ? 'finished' : driver.status === 'delivering' ? 'delivery' : 'pickup';
+    const { path, offset: target } = routeMotion(active, { x, y }, phase);
+    const from = previous?.route.routeId === active.routeId ? previous.offset : target;
+    cursor.current = { route: active, offset: target };
+    if (!animate || from === target) {
+      place({ x, y });
+      return;
+    }
+    const current = cursor.current;
+    current.offset = from;
+    const start = performance.now();
+    let frame: number;
+    function draw(now: number) {
+      const progress = Math.min((now - start) / 500, 1);
+      current.offset = from + (target - from) * progress;
+      place(progress === 1 ? { x, y } : positionOnRoute(path, current.offset));
+      if (progress < 1) frame = requestAnimationFrame(draw);
+    }
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [x, y, scale, animate, route, driver.status]);
+
+  return (
+    <g ref={group} transform={`translate(${position.current.x * scale} ${position.current.y * scale})`}>
+      <path d="M0 -7 L6 5 H-6 Z" fill={DRIVER_COLORS[driver.status]} />
+      <text x="7" y="4" fontSize="10" fill="#374151">{driver.driverId}</text>
+    </g>
   );
 }
