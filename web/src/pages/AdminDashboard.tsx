@@ -40,6 +40,7 @@ export function AdminDashboard() {
           routes={data.routes}
           orders={data.orders}
           drivers={data.drivers}
+          animateDrivers={data.clock.running && data.clock.mode === 'simulation'}
           highlightRouteId={selRoute?.routeId ?? null}
           onPick={addOrderMode ? addOrder : undefined}
           size={640}
