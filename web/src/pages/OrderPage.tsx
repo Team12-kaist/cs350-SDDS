@@ -96,7 +96,7 @@ export function OrderPage() {
         {placed ? (
           <div className="done-card">
             <div className="done-check"><Icon name="check" size={32} strokeWidth={3} /></div>
-            <h2 style={{ fontSize: 20, margin: 0 }}>Order placed!</h2>
+            <h3 style={{ fontSize: 22, margin: 0 }}>Order placed</h3>
             <p className="muted" style={{ margin: '4px 0 0' }}>Keep this number to track or cancel your order.</p>
             <div className="order-no-box">
               <span className="order-no">{placed.orderNo}</span>
@@ -125,8 +125,8 @@ export function OrderPage() {
           </div>
         ) : (
           <>
-            <h2 style={{ fontSize: 18 }}>Where should we deliver?</h2>
-            <p className="hint" style={{ marginTop: -4 }}>Choose on the map or pick a saved address.</p>
+            <h3 style={{ fontSize: 20, margin: '0 0 4px' }}>Where should we deliver?</h3>
+            <p className="hint" style={{ marginTop: 0 }}>Choose on the map or pick a saved address.</p>
             <div className="addr-list">
               {addresses.map((a, i) => (
                 <button key={a.label} type="button" className={`addr${addrIdx === i ? ' sel' : ''}`} onClick={() => pick(a.p, i)}>

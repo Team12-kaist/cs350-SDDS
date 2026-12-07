@@ -197,7 +197,7 @@ function TrackHeader({ order: o }: { order: OrderStatusView }) {
   return (
     <section className="card track-head">
       <span className="pill">
-        <span className="dot" style={{ color: o.status === 'cancelled' ? '#adb5bd' : '#12b886' }} />
+        <span className="dot" style={{ color: o.status === 'cancelled' ? '#77776f' : '#ff5a1f' }} />
         <span className="mono">{o.orderNo}</span>
       </span>
       <div className="status-title">{title}</div>
@@ -268,9 +268,9 @@ function TrackMap({ map, order: o }: { map: MapInfo; order: OrderStatusView }) {
         drivers={o.driver ? [o.driver] : []}
       />
       <div className="legend">
-        <span><i style={{ background: '#f03e3e' }} />Your delivery point</span>
-        <span><i style={{ background: '#228be6', borderRadius: 4 }} />Sub-hub</span>
-        {o.driver && <span><i style={{ background: '#12b886' }} />Your driver (live)</span>}
+        <span><i style={{ background: '#dc2626' }} />Your delivery point</span>
+        <span><i style={{ background: '#121212', borderRadius: 1 }} />Sub-hub</span>
+        {o.driver && <span><i className="tri" style={{ background: '#16a34a' }} />Your driver</span>}
       </div>
     </>
   );

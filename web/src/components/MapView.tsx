@@ -123,33 +123,19 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
     const px = (v: number) => v * scale;
     const u = 1 / view.zoom; // one screen pixel in drawing units, so sizes stay the same when zoomed
 
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, px(map.widthKm), px(map.heightKm));
-
-    // Road grid
-    ctx.strokeStyle = '#eef0f3';
-    ctx.lineWidth = u;
-    for (let v = 0; v <= map.widthKm + 1e-9; v += map.roadSpacingKm) {
-      ctx.beginPath();
-      ctx.moveTo(px(v) + 0.5, 0);
-      ctx.lineTo(px(v) + 0.5, px(map.heightKm));
-      ctx.stroke();
-    }
-    for (let v = 0; v <= map.heightKm + 1e-9; v += map.roadSpacingKm) {
-      ctx.beginPath();
-      ctx.moveTo(0, px(v) + 0.5);
-      ctx.lineTo(px(map.widthKm), px(v) + 0.5);
-      ctx.stroke();
-    }
+    drawBaseMap(ctx, map, scale, u);
 
     // Service zones
     map.hubs.forEach((h, i) => {
-      ctx.fillStyle = HUB_COLORS[i % HUB_COLORS.length] + '14';
-      ctx.strokeStyle = HUB_COLORS[i % HUB_COLORS.length] + '66';
+      ctx.fillStyle = HUB_COLORS[i % HUB_COLORS.length] + '12';
+      ctx.strokeStyle = HUB_COLORS[i % HUB_COLORS.length] + '99';
+      ctx.lineWidth = 1.5 * u;
+      ctx.setLineDash([6 * u, 5 * u]);
       ctx.beginPath();
       ctx.arc(px(h.location.x), px(h.location.y), px(h.zoneRadiusKm), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+      ctx.setLineDash([]);
     });
 
     // Routes
@@ -164,8 +150,17 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
         ctx.stroke();
         ctx.setLineDash([]);
       }
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
       ctx.beginPath();
       r.polyline.forEach((p, j) => (j === 0 ? ctx.moveTo(px(p.x), px(p.y)) : ctx.lineTo(px(p.x), px(p.y))));
+      const routeColor = ctx.strokeStyle;
+      const routeWidth = ctx.lineWidth;
+      ctx.strokeStyle = highlightRouteId && !hl ? '#ffffff80' : '#ffffff';
+      ctx.lineWidth = routeWidth + 3 * u;
+      ctx.stroke();
+      ctx.strokeStyle = routeColor;
+      ctx.lineWidth = routeWidth;
       ctx.stroke();
       const last = r.stops.at(-1);
       if (last) ctx.strokeRect(px(last.location.x) - 8 * u, px(last.location.y) - 8 * u, 16 * u, 16 * u);
@@ -185,6 +180,9 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
       } else {
         ctx.fillStyle = color;
         ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.2 * u;
+        ctx.stroke();
       }
       if (o.stalled) {
         ctx.strokeStyle = '#dc2626';
@@ -194,12 +192,21 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
     }
 
     // Sub-hubs
-    ctx.font = `bold ${11 * u}px system-ui, sans-serif`;
     map.hubs.forEach((h, i) => {
+      const x = px(h.location.x);
+      const y = px(h.location.y);
+      ctx.fillStyle = '#121212';
+      ctx.fillRect(x - 9 * u, y - 9 * u, 18 * u, 18 * u);
       ctx.fillStyle = HUB_COLORS[i % HUB_COLORS.length];
-      ctx.fillRect(px(h.location.x) - 7 * u, px(h.location.y) - 7 * u, 14 * u, 14 * u);
-      ctx.fillStyle = '#111827';
-      ctx.fillText(h.hubId, px(h.location.x) + 9 * u, px(h.location.y) - 8 * u);
+      ctx.fillRect(x - 7 * u, y - 7 * u, 14 * u, 14 * u);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${9 * u}px ${MONO}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('H', x, y + 0.5 * u);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      haloText(ctx, h.hubId, x + 12 * u, y - 9 * u, `700 ${11 * u}px ${MONO}`, '#121212', u);
     });
 
     // Destination pin (Order status page)
@@ -225,6 +232,7 @@ export function MapView({ map, routes = [], orders = [], drivers = [], highlight
       ctx.arc(px(marker.x), px(marker.y), 8 * u, 0, Math.PI * 2);
       ctx.stroke();
     }
+    drawMapFurniture(ctx, dpr, scale * view.zoom, height);
   }, [map, routes, orders, highlightRouteId, marker, destination, scale, width, height, view]);
 
   return (
@@ -339,9 +347,129 @@ function DriverMarker({ driver, route, scale, animate, zoom, highlight }: {
     <g ref={group} transform={`translate(${position.current.x * scale} ${position.current.y * scale})`}>
       <g transform={`scale(${1 / zoom})`}>
         {highlight && <circle r="13" fill="#11182722" stroke="#111827" strokeWidth="2" />}
-        <path d="M0 -7 L6 5 H-6 Z" fill={DRIVER_COLORS[driver.status]} />
-        <text x={highlight ? 15 : 7} y="4" fontSize={highlight ? 11 : 10} fontWeight={highlight ? 700 : 400} fill="#374151">{driver.driverId}</text>
+        <path d="M0 -8 L7 6 H-7 Z" fill={DRIVER_COLORS[driver.status]} stroke="#ffffff" strokeWidth="2" strokeLinejoin="round" paintOrder="stroke" />
+        <text x={highlight ? 15 : 9} y="4" fontSize={highlight ? 11 : 10} fontWeight={700} fontFamily={MONO} fill="#121212" stroke="#ffffff" strokeWidth="3" paintOrder="stroke">{driver.driverId}</text>
       </g>
     </g>
   );
+}
+
+// ───────────── Base map (decoration only; the planner uses the road grid, not these shapes) ─────────────
+
+const MONO = "ui-monospace, 'Cascadia Mono', Consolas, monospace";
+const LAND = '#efede7';
+const BLOCK = '#e2dfd6';
+const PARK = '#cfe3bf';
+const ROAD = '#ffffff';
+const ARTERIAL = '#f6d36b';
+const ARTERIAL_EDGE = '#d9ae3f';
+
+/** Small deterministic hash so the same blocks are always parks */
+function blockHash(i: number, j: number) {
+  let h = (i * 374761393 + j * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+/**
+ * Land, city blocks, parks and roads. Every 4th road (2 km) is drawn as a wider arterial road.
+ * Road widths are in km so they grow when the map is zoomed in, like on a real map.
+ */
+function drawBaseMap(ctx: CanvasRenderingContext2D, map: MapInfo, scale: number, u: number) {
+  const W = map.widthKm * scale;
+  const H = map.heightKm * scale;
+  const step = map.roadSpacingKm * scale;
+  const nx = Math.round(map.widthKm / map.roadSpacingKm);
+  const ny = Math.round(map.heightKm / map.roadSpacingKm);
+  const minor = Math.max(0.05 * scale, 2.5 * u);
+  const major = Math.max(0.11 * scale, 5 * u);
+  const isMajor = (k: number) => k % 4 === 0;
+
+  ctx.fillStyle = LAND;
+  ctx.fillRect(0, 0, W, H);
+
+  // Blocks between the roads, with a small gap like sidewalks
+  for (let i = 0; i < nx; i++) {
+    for (let j = 0; j < ny; j++) {
+      const left = i * step + (isMajor(i) ? major : minor) / 2 + 0.06 * step;
+      const right = (i + 1) * step - (isMajor(i + 1) ? major : minor) / 2 - 0.06 * step;
+      const top = j * step + (isMajor(j) ? major : minor) / 2 + 0.06 * step;
+      const bottom = (j + 1) * step - (isMajor(j + 1) ? major : minor) / 2 - 0.06 * step;
+      if (right <= left || bottom <= top) continue;
+      ctx.fillStyle = blockHash(i, j) < 0.07 ? PARK : BLOCK;
+      ctx.beginPath();
+      ctx.roundRect(left, top, right - left, bottom - top, Math.min(3 * u, (right - left) / 4));
+      ctx.fill();
+    }
+  }
+
+  // Minor roads, then arterials on top
+  ctx.lineCap = 'butt';
+  const line = (x1: number, y1: number, x2: number, y2: number) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+  ctx.strokeStyle = ROAD;
+  ctx.lineWidth = minor;
+  for (let i = 0; i <= nx; i++) if (!isMajor(i)) line(i * step, 0, i * step, H);
+  for (let j = 0; j <= ny; j++) if (!isMajor(j)) line(0, j * step, W, j * step);
+  for (const [color, w] of [[ARTERIAL_EDGE, major + 1.5 * u], [ARTERIAL, major]] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = w;
+    for (let i = 0; i <= nx; i += 4) line(i * step, 0, i * step, H);
+    for (let j = 0; j <= ny; j += 4) line(0, j * step, W, j * step);
+  }
+}
+
+/** Text with a white outline so it stays readable over roads and routes */
+function haloText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, font: string, color: string, u: number) {
+  ctx.font = font;
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3 * u;
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeText(text, x, y);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+}
+
+/** Scale bar (bottom left) and north arrow (top left), in screen pixels */
+function drawMapFurniture(ctx: CanvasRenderingContext2D, dpr: number, pxPerKm: number, height: number) {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Scale bar: the largest "nice" length that fits in about 110 px
+  const km = [0.1, 0.25, 0.5, 1, 2, 5].filter((k) => k * pxPerKm <= 110).pop() ?? 0.1;
+  const len = km * pxPerKm;
+  const x = 12;
+  const y = height - 14;
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.fillRect(x - 6, y - 20, len + 12, 28);
+  ctx.fillStyle = '#121212';
+  ctx.fillRect(x, y - 1, len, 3);
+  ctx.fillRect(x, y - 6, 2, 8);
+  ctx.fillRect(x + len - 2, y - 6, 2, 8);
+  ctx.font = `700 10px ${MONO}`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillText(km < 1 ? `${km * 1000} m` : `${km} km`, x, y - 7);
+
+  // North arrow
+  const nx = 22;
+  const ny = 22;
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath();
+  ctx.arc(nx, ny + 2, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#121212';
+  ctx.beginPath();
+  ctx.moveTo(nx, ny - 9);
+  ctx.lineTo(nx + 5, ny + 4);
+  ctx.lineTo(nx, ny + 1);
+  ctx.lineTo(nx - 5, ny + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.font = `800 8px ${MONO}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('N', nx, ny + 13);
+  ctx.textAlign = 'left';
 }

@@ -64,7 +64,7 @@ export function AdminDashboard() {
         {selRoute && (
           <section className="panel" style={{ marginTop: 16 }}>
             <div className="row" style={{ margin: '0 0 8px' }}>
-              <h2 style={{ margin: 0 }}>Route {selRoute.routeId}</h2>
+              <h2 style={{ margin: 0, padding: 0, border: 'none' }}>Route {selRoute.routeId}</h2>
               <span className="spacer" />
               <button className="ghost sm" onClick={() => setSelected(null)} aria-label="Close"><Icon name="x" size={15} /></button>
             </div>
@@ -195,8 +195,8 @@ function Controls({ data, run }: { data: AdminView; run: RunFn }) {
 function Alerts({ data }: { data: AdminView }) {
   if (data.alerts.length === 0) return null;
   return (
-    <section className="panel" style={{ borderColor: '#ffc9c9' }}>
-      <h2 style={{ color: '#c92a2a', display: 'flex', alignItems: 'center', gap: 6 }}><Icon name="bell" size={16} /> Alerts <span className="badge danger">{data.alerts.length}</span></h2>
+    <section className="panel" style={{ borderColor: 'var(--danger)' }}>
+      <h2 style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}><Icon name="bell" size={15} /> Alerts <span className="badge danger">{data.alerts.length}</span></h2>
       <ul className="compact alerts">
         {data.alerts.slice(0, 8).map((a, i) => (
           <li key={i}>

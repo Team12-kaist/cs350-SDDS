@@ -17,7 +17,7 @@ export function HomePage() {
     <div>
       <section className="hero">
         <div>
-          <h1>Fast, shared delivery for the whole campus</h1>
+          <h1>Shared delivery, <em>every hour</em>, across campus.</h1>
           <p>Orders are grouped into hourly waves at nearby sub-hubs, so drivers deliver more with less distance.</p>
           <div className="actions">
             <a href="#/order" className="button lg light">
@@ -29,9 +29,11 @@ export function HomePage() {
           </div>
         </div>
         <div className="hero-track">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-            <Icon name="search" /> Where is my order?
+          <div className="label-head">
+            <span>Tracking</span>
+            <span>SDDS · Campus</span>
           </div>
+          <h3>Where is my order?</h3>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -42,6 +44,8 @@ export function HomePage() {
             <button className="primary">Track</button>
           </form>
           <p className="hint">You received an 8-character order number when you ordered.</p>
+          <div className="barcode" aria-hidden="true" />
+          <div className="mono" aria-hidden="true">SDDS-WAVE-DELIVERY</div>
         </div>
       </section>
 
