@@ -89,6 +89,7 @@ export function orderStatusView(e: DecisionEngine, orderNo: string) {
   if (!o) return null;
   const route = o.routeId ? e.routes.get(o.routeId) : undefined;
   const stop = route?.stops.find((s) => s.orderNo === orderNo);
+  const driver = route ? e.drivers.get(route.driverId) : undefined;
   const showEta = o.status === 'assigned' || o.status === 'out_for_delivery';
   const cancellable =
     ['received', 'in_transit', 'at_subhub'].includes(o.status) ||
@@ -104,6 +105,14 @@ export function orderStatusView(e: DecisionEngine, orderNo: string) {
     deliveredAt: o.deliveredAt ?? null,
     cancellable,
     now: e.now,
+    // Tracking page (EIR-05). Only this order's own progress; no other customers' stops (EIR-07).
+    createdAt: o.createdAt,
+    hubArrivalAt: o.hubArrivalAt,
+    cancelledAt: o.cancelledAt ?? null,
+    nextWaveTime: e.nextWaveTime,
+    departureTime: route && o.status !== 'cancelled' ? route.departureTime : null,
+    stopsBefore: o.status === 'out_for_delivery' && route && stop ? route.stops.filter((s) => s.sequenceNo < stop.sequenceNo && e.orders.get(s.orderNo)?.status !== 'delivered').length : null,
+    driver: o.status === 'out_for_delivery' && driver ? { driverId: driver.driverId, status: driver.status, location: driver.location } : null,
   };
 }
 
