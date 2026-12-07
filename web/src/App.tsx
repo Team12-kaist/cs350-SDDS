@@ -7,6 +7,7 @@ import { LoginPage } from './pages/LoginPage.tsx';
 import { OrderPage } from './pages/OrderPage.tsx';
 import { StatusPage } from './pages/StatusPage.tsx';
 import type { Me } from './types.ts';
+import { Icon } from './components/Icon.tsx';
 
 /** Very small hash router: #/order, #/status, #/login, #/driver, #/admin */
 function useHash(): string {
@@ -37,33 +38,52 @@ export function App() {
   }
 
   let page: ReactNode;
-  if (path === '/status') page = <StatusPage initialNo={params.get('no') ?? undefined} />;
+  if (path === '/status') page = <StatusPage key={params.get('no') ?? ''} initialNo={params.get('no') ?? undefined} />;
   else if (path === '/login') page = <LoginPage onLogin={setMe} />;
   else if (path === '/driver' || path === '/admin') {
     const role = path === '/admin' ? 'admin' : 'driver';
-    if (me === undefined) page = <p>Loading…</p>;
-    else if (!me || me.role !== role) page = <LoginPage onLogin={setMe} />; // SEC-01
+    if (me === undefined) page = <p className="loading">Loading…</p>;
+    else if (!me || me.role !== role) page = <LoginPage onLogin={setMe} role={role} />; // SEC-01
     else page = role === 'admin' ? <AdminDashboard /> : <DriverConsole />;
   } else if (path === '/order') page = <OrderPage />;
   else page = <HomePage />;
 
+  const link = (href: string, label: string, icon: Parameters<typeof Icon>[0]['name']) => (
+    <a href={`#${href}`} className={path === href ? 'active' : ''}>
+      <Icon name={icon} size={16} />
+      {label}
+    </a>
+  );
+
   return (
     <div className="app">
-      <header>
-        <h1><a href="#/" className="logo">SDDS</a></h1>
+      <header className="topbar">
+        <a href="#/" className="logo">
+          <span className="logo-mark"><Icon name="scooter" size={20} /></span>
+          SDDS
+        </a>
         <nav>
-          <a href="#/order" className={path === '/order' ? 'active' : ''}>Order</a>
-          <a href="#/status" className={path === '/status' ? 'active' : ''}>Order status</a>
-          <a href="#/driver" className={path === '/driver' ? 'active' : ''}>Driver console</a>
-          <a href="#/admin" className={path === '/admin' ? 'active' : ''}>Admin dashboard</a>
+          {link('/order', 'Order', 'package')}
+          {link('/status', 'Track order', 'search')}
+          <span className="sep" />
+          {link('/driver', 'Driver', 'scooter')}
+          {link('/admin', 'Admin', 'dashboard')}
         </nav>
         <div className="me">
           {me ? (
             <>
-              {me.userId} ({me.role}) <button onClick={logout}>Log out</button>
+              <span className="avatar">{me.userId.slice(0, 2).toUpperCase()}</span>
+              <span>
+                <b>{me.userId}</b> · {me.role}
+              </span>
+              <button className="ghost sm" onClick={logout} title="Log out">
+                <Icon name="logout" size={15} /> Log out
+              </button>
             </>
           ) : (
-            <a href="#/login">Log in</a>
+            <a href="#/login" className="button sm">
+              <Icon name="user" size={15} /> Staff log in
+            </a>
           )}
         </div>
       </header>

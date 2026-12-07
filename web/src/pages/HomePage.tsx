@@ -1,26 +1,71 @@
-/** Start page: short introduction and links to the four screens. */
-const PAGES = [
-  { href: '#/order', title: 'Order', desc: 'Place a delivery order as a customer.' },
-  { href: '#/status', title: 'Order status', desc: 'Look up or cancel an order with its order number.' },
-  { href: '#/driver', title: 'Driver console', desc: 'See your route, shifts and capacity. Login required.' },
-  { href: '#/admin', title: 'Admin dashboard', desc: 'Run the simulation and monitor waves, routes and alerts. Login required.' },
+import { useState } from 'react';
+import { Icon, type IconName } from '../components/Icon.tsx';
+
+const CUSTOMER: Array<{ href: string; title: string; desc: string; icon: IconName }> = [
+  { href: '#/order', title: 'Place an order', desc: 'Pick a delivery point on the map and get an order number.', icon: 'package' },
+  { href: '#/status', title: 'Track an order', desc: 'Follow your parcel from the sub-hub to your door, live.', icon: 'search' },
+];
+const STAFF: Array<{ href: string; title: string; desc: string; icon: IconName }> = [
+  { href: '#/driver', title: 'Driver console', desc: 'Your route, stops, shifts and capacity.', icon: 'scooter' },
+  { href: '#/admin', title: 'Admin dashboard', desc: 'Run the simulation and monitor waves, routes and alerts.', icon: 'dashboard' },
 ];
 
+/** Start page */
 export function HomePage() {
+  const [no, setNo] = useState('');
   return (
-    <div className="home">
-      <section className="home-intro">
-        <h2>SDDS</h2>
-        <p>Wave-based delivery dispatch simulation. Choose a screen to start.</p>
+    <div>
+      <section className="hero">
+        <div>
+          <h1>Fast, shared delivery for the whole campus</h1>
+          <p>Orders are grouped into hourly waves at nearby sub-hubs, so drivers deliver more with less distance.</p>
+          <div className="actions">
+            <a href="#/order" className="button lg light">
+              <Icon name="package" /> Place an order
+            </a>
+            <a href="#/status" className="button lg outline">
+              Track an order
+            </a>
+          </div>
+        </div>
+        <div className="hero-track">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+            <Icon name="search" /> Where is my order?
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (no.trim()) window.location.hash = `#/status?no=${no.trim().toUpperCase()}`;
+            }}
+          >
+            <input placeholder="Order number" value={no} onChange={(e) => setNo(e.target.value)} aria-label="Order number" />
+            <button className="primary">Track</button>
+          </form>
+          <p className="hint">You received an 8-character order number when you ordered.</p>
+        </div>
       </section>
-      <div className="home-cards">
-        {PAGES.map((p) => (
-          <a key={p.href} href={p.href} className="home-card">
-            <h3>{p.title}</h3>
-            <p>{p.desc}</p>
-          </a>
-        ))}
+
+      <div className="home-section">
+        <h3 className="section-title">For customers</h3>
+        <div className="home-cards">{CUSTOMER.map((c) => <Card key={c.href} {...c} />)}</div>
+      </div>
+      <div className="home-section">
+        <h3 className="section-title">For staff (login required)</h3>
+        <div className="home-cards">{STAFF.map((c) => <Card key={c.href} staff {...c} />)}</div>
       </div>
     </div>
+  );
+}
+
+function Card({ href, title, desc, icon, staff }: { href: string; title: string; desc: string; icon: IconName; staff?: boolean }) {
+  return (
+    <a href={href} className={`home-card${staff ? ' staff' : ''}`}>
+      <span className="icon-bubble"><Icon name={icon} size={24} /></span>
+      <span>
+        <h3>{title}</h3>
+        <p>{desc}</p>
+      </span>
+      <span className="chev"><Icon name="chevron" /></span>
+    </a>
   );
 }
