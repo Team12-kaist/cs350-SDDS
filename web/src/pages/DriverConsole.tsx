@@ -55,6 +55,7 @@ export function DriverConsole() {
             map={data.map}
             routes={route ? [route] : []}
             drivers={[driver]}
+            animateDrivers={clock.running && clock.mode === 'simulation'}
             highlightDriverId={driver.driverId}
             focus={route?.polyline}
             size={640}

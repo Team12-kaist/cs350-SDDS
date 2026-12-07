@@ -51,6 +51,7 @@ export class DecisionEngine {
   private readonly fallback: Planner = createFallbackPlanner();
   private listeners: Array<(e: EngineEvent) => void> = [];
   private regroupSeq = 0;
+  private nextArrivalAt = Infinity;
 
   /** Accumulated values for statistics (FR-ADM-03) */
   readonly acc = { deadheadKm: 0, routeKm: 0, onShiftMin: 0, busyMin: 0, rejectedOrders: 0 };
@@ -167,6 +168,7 @@ export class DecisionEngine {
     this.emit({ kind: 'order', order });
     // FR-HUB-03: right after allocation the order is in middle-mile transit
     order.status = 'in_transit';
+    this.nextArrivalAt = Math.min(this.nextArrivalAt, order.hubArrivalAt);
     this.emit({ kind: 'order', order });
     return { ok: true, order, delayed: pv.delayed, targetWave: pv.targetWave };
   }
@@ -202,10 +204,15 @@ export class DecisionEngine {
 
   /** FR-HUB-04: middle-mile arrival */
   processArrivals(t: number): void {
+    if (t < this.nextArrivalAt) return;
+    this.nextArrivalAt = Infinity;
     for (const o of this.orders.values()) {
-      if (o.status === 'in_transit' && o.hubArrivalAt <= t) {
+      if (o.status !== 'in_transit') continue;
+      if (o.hubArrivalAt <= t) {
         o.status = 'at_subhub';
         this.emit({ kind: 'order', order: o });
+      } else {
+        this.nextArrivalAt = Math.min(this.nextArrivalAt, o.hubArrivalAt);
       }
     }
   }
@@ -335,6 +342,7 @@ export class DecisionEngine {
     this.routes.set(route.routeId, route);
     const driver = this.drivers.get(route.driverId)!;
     driver.location = this.map.snap(driver.location);
+    route.pickupOrigin = driver.location;
     driver.currentRouteId = route.routeId;
     driver.status = 'heading_to_hub';
     for (const s of route.stops) {

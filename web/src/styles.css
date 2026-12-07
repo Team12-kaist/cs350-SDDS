@@ -143,13 +143,13 @@ ol.stops li.next .num { background: var(--brand); }
 ol.stops .eta { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 
 /* ───────────── Map ───────────── */
-.map-wrap { position: relative; border-radius: 12px; overflow: hidden; background: #f8fafb; }
-.map { display: block; touch-action: none; }
-.map-controls { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; background: #fff; border-radius: 10px; box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--line); }
-.map-controls button { width: 34px; height: 34px; padding: 0; border: none; border-radius: 0; background: #fff; }
-.map-controls button + button { border-top: 1px solid var(--line); }
-.map-controls button:hover { background: var(--bg); }
-.map-zoom { position: absolute; left: 10px; bottom: 10px; font-size: 11px; color: var(--muted); background: rgba(255, 255, 255, 0.85); padding: 2px 8px; border-radius: 999px; }
+.map-frame { position: relative; max-width: 100%; border-radius: 12px; background: #fff; overflow: hidden; border: 1px solid var(--line); }
+.map-surface { position: relative; touch-action: none; user-select: none; }
+.map-surface canvas { display: block; width: 100%; height: auto; }
+.map-surface svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-controls { display: flex; gap: 4px; position: absolute; top: 8px; right: 8px; }
+.map-controls button { height: 30px; min-width: 30px; padding: 0 10px; font-size: 13px; background: rgba(255, 255, 255, 0.95); box-shadow: var(--shadow); }
+.map-controls button:disabled { color: var(--muted); cursor: default; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-2); margin: 10px 4px 2px; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .legend i.tri { border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px currentColor; }

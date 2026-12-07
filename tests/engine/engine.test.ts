@@ -64,12 +64,30 @@ describe('wave planning (F3) and delivery (F6)', () => {
     for (const n of byDriver.values()) expect(n).toBeLessThanOrEqual(1);
   });
 
-  it('produces the same results for the same seed (REL-03)', () => {
+  it('replays the same orders, deliveries and statistics across different tick intervals (REL-03)', () => {
     const a = new Simulation(loadDefaultScenario());
     const b = new Simulation(loadDefaultScenario());
     a.advance(1440);
-    b.advance(1440);
+    const intervals = [0.003, 0.12, 2.127, 0.5, 3.25]; // six simulation minutes per cycle
+    for (let cycle = 0; cycle < 240; cycle++) {
+      for (const interval of intervals) b.advance(interval);
+    }
+    expect(b.now).toBe(1440);
+    expect(b.engine.orders).toEqual(a.engine.orders);
+    expect(b.engine.routes).toEqual(a.engine.routes);
+    expect(b.engine.drivers).toEqual(a.engine.drivers);
     expect(computeStats(a.engine)).toEqual(computeStats(b.engine));
+  });
+
+  it('retains partial seconds and runs a fractional-minute wave at its scheduled time', () => {
+    const sim = new Simulation(quietScenario(), { params: { waveIntervalMin: 30.125 } });
+    sim.advance(30.12);
+    expect(sim.engine.waves).toHaveLength(1);
+    sim.advance(0.005);
+    expect(sim.now).toBe(30.125);
+    expect(sim.engine.waves.at(-1)?.waveTime).toBe(30.125);
+    sim.advance(0.01);
+    expect(sim.now).toBe(1808 / 60);
   });
 
   it('saves at least 30% distance vs. the baseline in the default scenario (PR-08)', () => {
